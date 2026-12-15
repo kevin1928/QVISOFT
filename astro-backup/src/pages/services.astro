@@ -1,0 +1,35 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Navbar from "../components/Navbar.astro";
+import PageHeader from "../components/PageHeader.astro";
+import ServiceCatalogSection from "../components/ServiceCatalogSection.astro";
+import ProblemsSolvedSection from "../components/ProblemsSolvedSection.astro";
+import TargetAudienceSection from "../components/TargetAudienceSection.astro";
+import CtaBanner from "../components/CtaBanner.astro";
+import Footer from "../components/Footer.astro";
+import ConsultationModal from "../components/ConsultationModal.astro";
+---
+
+<BaseLayout
+  title="Services & Solutions | QviSoft Technical Services"
+  description="Explore QviSoft's 12 IT, software, UI/UX, cybersecurity, SEO, digitization, and network management services for startups, enterprises, and government tenders."
+>
+  <Navbar />
+  <main id="main-content" class="flex-1">
+    <PageHeader
+      eyebrow="Services & Industries"
+      currentLabel="Services"
+      title="Technology Services Built Around Real Business Needs"
+      subtitle="From responsive websites, mobile applications, and cybersecurity audits to record digitization and campus networks—explore every service we deliver."
+    />
+    <ServiceCatalogSection />
+    <ProblemsSolvedSection />
+    <TargetAudienceSection />
+    <CtaBanner
+      title="Need a Tailored Scope for Your Team?"
+      description="Select any service in our consultation form and our engineering team will prepare a milestone plan and transparent quote."
+    />
+  </main>
+  <Footer />
+  <ConsultationModal />
+</BaseLayout>

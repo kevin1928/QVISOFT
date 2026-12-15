@@ -1,0 +1,259 @@
+---
+import { FULL_SERVICE_CATALOG } from "../data/siteContent";
+
+interface Props {
+  formId: string;
+  submitLabel?: string;
+}
+
+const { formId, submitLabel = "Request Free Consultation" } = Astro.props;
+const accessKey =
+  import.meta.env.PUBLIC_WEB3FORMS_ACCESS_KEY || "YOUR_WEB3FORMS_ACCESS_KEY_HERE";
+---
+
+<form
+  id={formId}
+  data-web3form
+  class="space-y-4"
+  novalidate
+>
+  <input type="hidden" name="access_key" value={accessKey} />
+  <input
+    type="hidden"
+    name="subject"
+    value="New Consultation Request — QviSoft Technical Services"
+  />
+  <input
+    type="hidden"
+    name="from_name"
+    value="QviSoft Website Lead Form"
+  />
+  <!-- Web3Forms spam honeypot -->
+  <input
+    type="checkbox"
+    name="botcheck"
+    class="hidden"
+    tabindex="-1"
+    autocomplete="off"
+    aria-hidden="true"
+  />
+
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <div>
+      <label
+        for={`${formId}-name`}
+        class="block text-sm font-semibold text-ink-primary"
+      >
+        Full Name <span class="text-sand-deep">*</span>
+      </label>
+      <input
+        id={`${formId}-name`}
+        name="name"
+        type="text"
+        required
+        autocomplete="name"
+        placeholder="Jane Doe"
+        class="mt-1.5 w-full rounded-lg border border-border-subtle bg-white px-3.5 py-2.5 text-sm text-ink-primary placeholder:text-ink-secondary/60 focus:border-sand-primary focus:outline-2 focus:outline-sand-primary/30"
+      />
+    </div>
+
+    <div>
+      <label
+        for={`${formId}-email`}
+        class="block text-sm font-semibold text-ink-primary"
+      >
+        Work Email <span class="text-sand-deep">*</span>
+      </label>
+      <input
+        id={`${formId}-email`}
+        name="email"
+        type="email"
+        required
+        autocomplete="email"
+        placeholder="jane@company.com"
+        class="mt-1.5 w-full rounded-lg border border-border-subtle bg-white px-3.5 py-2.5 text-sm text-ink-primary placeholder:text-ink-secondary/60 focus:border-sand-primary focus:outline-2 focus:outline-sand-primary/30"
+      />
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <div>
+      <label
+        for={`${formId}-company`}
+        class="block text-sm font-semibold text-ink-primary"
+      >
+        Company Name
+      </label>
+      <input
+        id={`${formId}-company`}
+        name="company"
+        type="text"
+        autocomplete="organization"
+        placeholder="Acme Corp"
+        class="mt-1.5 w-full rounded-lg border border-border-subtle bg-white px-3.5 py-2.5 text-sm text-ink-primary placeholder:text-ink-secondary/60 focus:border-sand-primary focus:outline-2 focus:outline-sand-primary/30"
+      />
+    </div>
+
+    <div>
+      <label
+        for={`${formId}-service`}
+        class="block text-sm font-semibold text-ink-primary"
+      >
+        Service of Interest
+      </label>
+      <select
+        id={`${formId}-service`}
+        name="service"
+        class="mt-1.5 w-full rounded-lg border border-border-subtle bg-white px-3.5 py-2.5 text-sm text-ink-primary focus:border-sand-primary focus:outline-2 focus:outline-sand-primary/30"
+      >
+        <option value="General IT Consultation">General IT Consultation</option>
+        {
+          FULL_SERVICE_CATALOG.map((service) => (
+            <option value={service.title}>{service.title}</option>
+          ))
+        }
+        <option value="Government / GeM Tender Inquiry">Government / GeM Tender Inquiry</option>
+      </select>
+    </div>
+  </div>
+
+  <div>
+    <label
+      for={`${formId}-message`}
+      class="block text-sm font-semibold text-ink-primary"
+    >
+      How can we help? <span class="text-sand-deep">*</span>
+    </label>
+    <textarea
+      id={`${formId}-message`}
+      name="message"
+      rows="3"
+      required
+      placeholder="Briefly describe your infrastructure, cloud goals, security audit, or software timeline..."
+      class="mt-1.5 w-full rounded-lg border border-border-subtle bg-white px-3.5 py-2.5 text-sm text-ink-primary placeholder:text-ink-secondary/60 focus:border-sand-primary focus:outline-2 focus:outline-sand-primary/30"
+    ></textarea>
+  </div>
+
+  <!-- Status Banner -->
+  <div
+    data-form-status
+    role="status"
+    aria-live="polite"
+    class="hidden rounded-lg px-4 py-3 text-sm font-medium"
+  ></div>
+
+  <button
+    type="submit"
+    data-submit-btn
+    class="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-sand-primary px-6 py-3 font-sans text-sm font-semibold text-white shadow-sm transition-colors hover:bg-sand-hover disabled:cursor-not-allowed disabled:opacity-65 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-primary"
+  >
+    <span data-submit-text>{submitLabel}</span>
+  </button>
+</form>
+
+<script>
+  const forms = document.querySelectorAll<HTMLFormElement>("form[data-web3form]");
+
+  function showStatus(
+    el: HTMLElement | null,
+    type: "success" | "error",
+    message: string
+  ) {
+    if (!el) return;
+    el.classList.remove(
+      "hidden",
+      "bg-emerald-50",
+      "text-emerald-900",
+      "border",
+      "border-emerald-200",
+      "bg-red-50",
+      "text-red-900",
+      "border-red-200"
+    );
+    if (type === "success") {
+      el.classList.add(
+        "bg-emerald-50",
+        "text-emerald-900",
+        "border",
+        "border-emerald-200"
+      );
+    } else {
+      el.classList.add("bg-red-50", "text-red-900", "border", "border-red-200");
+    }
+    el.textContent = message;
+  }
+
+  forms.forEach((form) => {
+    if (form.dataset.bound === "true") return;
+    form.dataset.bound = "true";
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const statusEl = form.querySelector<HTMLElement>("[data-form-status]");
+      const submitBtn = form.querySelector<HTMLButtonElement>("[data-submit-btn]");
+      const submitText = form.querySelector<HTMLElement>("[data-submit-text]");
+
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        showStatus(
+          statusEl,
+          "error",
+          "Please complete all required fields with a valid email address."
+        );
+        return;
+      }
+
+      const formData = new FormData(form);
+      const accessKey = String(formData.get("access_key") || "");
+
+      if (!accessKey || accessKey === "YOUR_WEB3FORMS_ACCESS_KEY_HERE") {
+        showStatus(
+          statusEl,
+          "error",
+          "Form is wired for Web3Forms! Add your PUBLIC_WEB3FORMS_ACCESS_KEY in .env to enable live email delivery."
+        );
+        return;
+      }
+
+      const originalLabel = submitText?.textContent || "Submit";
+      if (submitBtn) submitBtn.disabled = true;
+      if (submitText) submitText.textContent = "Sending...";
+
+      try {
+        const response = await fetch("https://api.web3forms.com/submit", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify(Object.fromEntries(formData)),
+        });
+
+        const result = await response.json();
+        if (response.ok && result.success) {
+          showStatus(
+            statusEl,
+            "success",
+            "Thank you! Your consultation request has been received. A solutions architect will respond within 1 business day."
+          );
+          form.reset();
+        } else {
+          showStatus(
+            statusEl,
+            "error",
+            result.message || "Unable to send your request right now. Please try again."
+          );
+        }
+      } catch {
+        showStatus(
+          statusEl,
+          "error",
+          "Network error while submitting. Please verify your connection or email us directly."
+        );
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+        if (submitText) submitText.textContent = originalLabel;
+      }
+    });
+  });
+</script>

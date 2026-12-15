@@ -1,0 +1,37 @@
+---
+import { ENGAGEMENT_MODELS } from "../data/siteContent";
+import NumberedCard from "./NumberedCard.astro";
+---
+
+<section
+  id="engagement"
+  aria-labelledby="engagement-heading"
+  class="bg-surface-sand-tint py-16 sm:py-20"
+>
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      <div class="max-w-2xl">
+        <p class="font-sans text-xs font-semibold uppercase tracking-[0.18em] text-sand-deep">
+          Business & Engagement Models
+        </p>
+        <h2
+          id="engagement-heading"
+          class="mt-2 font-serif text-3xl font-bold tracking-tight text-ink-primary sm:text-4xl"
+        >
+          Flexible Commercial Structures That Fit Your Governance
+        </h2>
+      </div>
+      <button
+        type="button"
+        data-open-consultation
+        class="inline-flex w-fit items-center gap-2 rounded-full bg-sand-primary px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-sand-hover cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-primary"
+      >
+        Request Commercial Proposal
+      </button>
+    </div>
+
+    <div class="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {ENGAGEMENT_MODELS.map((model) => <NumberedCard item={model} />)}
+    </div>
+  </div>
+</section>

@@ -1,0 +1,39 @@
+---
+interface Props {
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  currentLabel: string;
+}
+
+const { eyebrow, title, subtitle, currentLabel } = Astro.props;
+---
+
+<section
+  aria-label={currentLabel}
+  class="border-b border-border-subtle bg-gradient-to-b from-surface-sand-tint to-surface-alabaster py-12 sm:py-16"
+>
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <nav aria-label="Breadcrumb" class="mb-4 flex items-center gap-2 text-xs font-medium text-ink-secondary">
+      <a href="/" class="transition-colors hover:text-sand-deep hover:underline">
+        Home
+      </a>
+      <span aria-hidden="true">/</span>
+      <span class="font-semibold text-ink-primary" aria-current="page">
+        {currentLabel}
+      </span>
+    </nav>
+
+    <div class="max-w-3xl">
+      <p class="font-sans text-xs font-semibold uppercase tracking-[0.18em] text-sand-deep">
+        {eyebrow}
+      </p>
+      <h1 class="mt-2 font-serif text-3xl font-bold tracking-tight text-ink-primary sm:text-5xl sm:leading-[1.15]">
+        {title}
+      </h1>
+      <p class="mt-4 text-base leading-relaxed text-ink-secondary sm:text-lg">
+        {subtitle}
+      </p>
+    </div>
+  </div>
+</section>

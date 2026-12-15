@@ -1,0 +1,96 @@
+---
+import ConsultationForm from "./ConsultationForm.astro";
+---
+
+<dialog
+  id="consultation-modal"
+  aria-labelledby="consultation-modal-title"
+  class="m-auto w-[calc(100%-2rem)] max-w-xl rounded-2xl border border-border-subtle bg-surface-alabaster p-0 text-ink-primary shadow-2xl"
+>
+  <div class="p-6 sm:p-8">
+    <div class="flex items-start justify-between gap-4 border-b border-border-subtle pb-4">
+      <div>
+        <p class="font-sans text-xs font-semibold uppercase tracking-[0.16em] text-sand-deep">
+          Free Architecture & IT Review
+        </p>
+        <h2
+          id="consultation-modal-title"
+          class="mt-1 font-serif text-2xl font-bold text-ink-primary"
+        >
+          Schedule Your Consultation
+        </h2>
+      </div>
+      <button
+        type="button"
+        id="close-consultation-modal"
+        aria-label="Close consultation modal"
+        class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-white text-ink-primary transition-colors hover:bg-surface-sand-tint cursor-pointer focus-visible:outline-2 focus-visible:outline-ink-primary"
+      >
+        <svg
+          class="h-5 w-5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="mt-5">
+      <ConsultationForm
+        formId="modal-consultation-form"
+        submitLabel="Send Consultation Request"
+      />
+    </div>
+  </div>
+</dialog>
+
+<script>
+  const modal = document.getElementById("consultation-modal") as HTMLDialogElement | null;
+  const closeBtn = document.getElementById("close-consultation-modal");
+  const openTriggers = document.querySelectorAll("[data-open-consultation]");
+
+  function openModal(prefillService?: string | null) {
+    if (!modal || modal.open) return;
+    if (prefillService) {
+      const selectEl = modal.querySelector<HTMLSelectElement>("select[name='service']");
+      if (selectEl) {
+        const matchingOption = Array.from(selectEl.options).find(
+          (opt) => opt.value === prefillService
+        );
+        if (matchingOption) {
+          selectEl.value = prefillService;
+        }
+      }
+    }
+    modal.showModal();
+    const firstInput = modal.querySelector<HTMLInputElement>("input[name='name']");
+    firstInput?.focus();
+  }
+
+  function closeModal() {
+    if (!modal || !modal.open) return;
+    modal.close();
+  }
+
+  openTriggers.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const prefill = btn.getAttribute("data-prefill-service");
+      openModal(prefill);
+    });
+  });
+
+  closeBtn?.addEventListener("click", closeModal);
+
+  modal?.addEventListener("click", (event) => {
+    if (event.target === modal) {
+      closeModal();
+    }
+  });
+</script>

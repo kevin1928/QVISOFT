@@ -1,0 +1,37 @@
+---
+import { SERVICES } from "../data/siteContent";
+import ServiceCard from "./ServiceCard.astro";
+
+interface Props {
+  showExploreLink?: boolean;
+}
+
+const { showExploreLink = false } = Astro.props;
+---
+
+<section
+  id="services"
+  aria-labelledby="services-heading"
+  class="bg-sand-primary py-12 sm:py-16"
+>
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <h2 id="services-heading" class="sr-only">Core Technical Services</h2>
+    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+      {SERVICES.map((service) => <ServiceCard service={service} />)}
+    </div>
+
+    {
+      showExploreLink && (
+        <div class="mt-8 flex justify-center">
+          <a
+            href="/services"
+            class="inline-flex items-center gap-2 rounded-full bg-ink-primary px-6 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#2E2924] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-primary"
+          >
+            Explore All 12 Services &amp; Solutions
+            <span aria-hidden="true">&rarr;</span>
+          </a>
+        </div>
+      )
+    }
+  </div>
+</section>

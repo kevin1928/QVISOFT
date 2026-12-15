@@ -1,0 +1,191 @@
+---
+import { NAV_LINKS, SITE_META } from "../data/siteContent";
+
+const currentPath = Astro.url.pathname.replace(/\/+$/, "") || "/";
+const isActive = (href: string) => {
+  const normalized = href.replace(/\/+$/, "") || "/";
+  return currentPath === normalized;
+};
+---
+
+<header
+  id="site-header"
+  class="sticky top-0 z-40 w-full border-b border-border-subtle/80 bg-surface-alabaster/95 backdrop-blur-md transition-shadow duration-200"
+>
+  <div class="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+    <!-- Brand Lockup -->
+    <a
+      href="/"
+      class="group flex items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sand-deep rounded-md"
+      aria-label={`${SITE_META.fullName} Home`}
+    >
+      <svg
+        width="36"
+        height="36"
+        viewBox="0 0 48 48"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+        class="shrink-0 transition-transform duration-200 group-hover:scale-105"
+      >
+        <circle cx="22" cy="22" r="11.5" stroke="#1A1A1A" stroke-width="6.5" />
+        <path d="M23.5 28.1L28.1 23.5L39.5 34.9L34.9 39.5Z" fill="#C8A275" />
+      </svg>
+      <div class="flex flex-col leading-none">
+        <span class="font-sans text-[1.25rem] font-bold tracking-tight text-ink-primary">
+          {SITE_META.brandName}
+        </span>
+        <span class="mt-0.5 font-sans text-[11px] font-medium tracking-wide text-ink-secondary">
+          {SITE_META.brandSubline}
+        </span>
+      </div>
+    </a>
+
+    <!-- Desktop Navigation -->
+    <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-5 lg:gap-7">
+      {
+        NAV_LINKS.map((link) => (
+          <a
+            href={link.href}
+            aria-current={isActive(link.href) ? "page" : undefined}
+            class:list={[
+              "text-[15px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sand-deep rounded",
+              isActive(link.href)
+                ? "font-bold text-sand-deep"
+                : "font-medium text-ink-primary/85 hover:text-sand-deep",
+            ]}
+          >
+            {link.label}
+          </a>
+        ))
+      }
+      <button
+        type="button"
+        data-open-consultation
+        class="ml-1 inline-flex items-center justify-center rounded-full bg-sand-primary px-5 py-2 text-sm font-semibold text-white shadow-xs transition-all duration-150 hover:bg-sand-hover cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-primary"
+      >
+        Free Consultation
+      </button>
+    </nav>
+
+    <!-- Mobile Menu Toggle -->
+    <button
+      id="mobile-menu-toggle"
+      type="button"
+      aria-expanded="false"
+      aria-controls="mobile-drawer"
+      aria-label="Open navigation menu"
+      class="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-border-subtle bg-white text-ink-primary transition-colors hover:bg-surface-sand-tint md:hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-primary"
+    >
+      <svg
+        id="icon-menu-open"
+        class="h-5 w-5"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <line x1="3" y1="6" x2="21" y2="6" />
+        <line x1="3" y1="12" x2="21" y2="12" />
+        <line x1="3" y1="18" x2="21" y2="18" />
+      </svg>
+      <svg
+        id="icon-menu-close"
+        class="hidden h-5 w-5"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <line x1="18" y1="6" x2="6" y2="18" />
+        <line x1="6" y1="6" x2="18" y2="18" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- Mobile Navigation Drawer -->
+  <div
+    id="mobile-drawer"
+    class="hidden border-t border-border-subtle bg-surface-alabaster md:hidden"
+    aria-label="Mobile navigation"
+  >
+    <nav class="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-4 sm:px-6">
+      {
+        NAV_LINKS.map((link) => (
+          <a
+            href={link.href}
+            data-mobile-link
+            aria-current={isActive(link.href) ? "page" : undefined}
+            class:list={[
+              "flex min-h-[44px] items-center rounded-lg px-3 text-base transition-colors hover:bg-surface-sand-tint hover:text-sand-deep",
+              isActive(link.href)
+                ? "bg-surface-sand-tint font-bold text-sand-deep"
+                : "font-medium text-ink-primary",
+            ]}
+          >
+            {link.label}
+          </a>
+        ))
+      }
+      <button
+        type="button"
+        data-open-consultation
+        data-mobile-link
+        class="mt-3 flex min-h-[46px] w-full items-center justify-center rounded-full bg-sand-primary px-6 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-sand-hover cursor-pointer"
+      >
+        Get A Free Consultation
+      </button>
+    </nav>
+  </div>
+</header>
+
+<script>
+  const header = document.getElementById("site-header");
+  const toggleBtn = document.getElementById("mobile-menu-toggle");
+  const drawer = document.getElementById("mobile-drawer");
+  const iconOpen = document.getElementById("icon-menu-open");
+  const iconClose = document.getElementById("icon-menu-close");
+  const mobileLinks = document.querySelectorAll("[data-mobile-link]");
+
+  function setDrawerOpen(isOpen: boolean) {
+    if (!toggleBtn || !drawer || !iconOpen || !iconClose) return;
+    toggleBtn.setAttribute("aria-expanded", String(isOpen));
+    toggleBtn.setAttribute(
+      "aria-label",
+      isOpen ? "Close navigation menu" : "Open navigation menu"
+    );
+    drawer.classList.toggle("hidden", !isOpen);
+    iconOpen.classList.toggle("hidden", isOpen);
+    iconClose.classList.toggle("hidden", !isOpen);
+  }
+
+  toggleBtn?.addEventListener("click", () => {
+    const currentlyOpen = toggleBtn.getAttribute("aria-expanded") === "true";
+    setDrawerOpen(!currentlyOpen);
+  });
+
+  mobileLinks.forEach((link) => {
+    link.addEventListener("click", () => setDrawerOpen(false));
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      setDrawerOpen(false);
+    }
+  });
+
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (!header) return;
+      header.classList.toggle("shadow-sm", window.scrollY > 10);
+    },
+    { passive: true }
+  );
+</script>

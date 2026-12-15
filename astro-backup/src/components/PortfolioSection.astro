@@ -1,0 +1,98 @@
+---
+import { CASE_STUDIES } from "../data/siteContent";
+
+interface Props {
+  variant?: "alabaster" | "sand-tint";
+  showPortfolioLink?: boolean;
+}
+
+const { variant = "sand-tint", showPortfolioLink = false } = Astro.props;
+---
+
+<section
+  id="portfolio"
+  aria-labelledby="portfolio-heading"
+  class:list={[
+    "py-16 sm:py-20",
+    variant === "alabaster" ? "bg-surface-alabaster" : "bg-surface-sand-tint",
+  ]}
+>
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      <div class="max-w-2xl">
+        <p class="font-sans text-xs font-semibold uppercase tracking-[0.18em] text-sand-deep">
+          Case Studies & Portfolio
+        </p>
+        <h2
+          id="portfolio-heading"
+          class="mt-2 font-serif text-3xl font-bold tracking-tight text-ink-primary sm:text-4xl"
+        >
+          Proven Outcomes Across Industries
+        </h2>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        {
+          showPortfolioLink && (
+            <a
+              href="/portfolio"
+              class="inline-flex w-fit items-center gap-2 rounded-full border border-border-subtle bg-white px-5 py-2.5 text-sm font-semibold text-ink-primary transition-colors hover:border-sand-primary hover:text-sand-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-primary"
+            >
+              View Portfolio Page
+            </a>
+          )
+        }
+        <button
+          type="button"
+          data-open-consultation
+          class="inline-flex w-fit items-center gap-2 rounded-full border border-sand-primary bg-white px-5 py-2.5 text-sm font-semibold text-ink-primary transition-colors hover:bg-sand-primary hover:text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-primary"
+        >
+          Discuss Your Project
+          <span aria-hidden="true">&rarr;</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
+      {
+        CASE_STUDIES.map((study) => (
+          <article class="flex h-full flex-col justify-between rounded-xl border border-border-subtle bg-surface-white p-6 shadow-[0_6px_22px_rgba(26,26,26,0.05)] transition-transform duration-200 hover:-translate-y-1">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex rounded-full bg-sand-light/30 px-3 py-1 text-xs font-semibold text-sand-deep">
+                  {study.category}
+                </span>
+                <span class="text-xs font-medium text-ink-secondary">
+                  {study.client}
+                </span>
+              </div>
+
+              <h3 class="mt-4 font-sans text-lg font-bold leading-snug text-ink-primary">
+                {study.title}
+              </h3>
+
+              <dl class="mt-4 space-y-3 text-sm leading-relaxed text-ink-secondary">
+                <div>
+                  <dt class="font-semibold text-ink-primary">Challenge</dt>
+                  <dd class="mt-0.5">{study.challenge}</dd>
+                </div>
+                <div>
+                  <dt class="font-semibold text-ink-primary">Solution</dt>
+                  <dd class="mt-0.5">{study.solution}</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div class="mt-5 border-t border-border-subtle pt-4">
+              <p class="text-xs font-semibold uppercase tracking-wider text-sand-deep">
+                Measured Impact
+              </p>
+              <p class="mt-1 text-sm font-bold text-ink-primary">
+                {study.outcome}
+              </p>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>

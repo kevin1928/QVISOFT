@@ -1,0 +1,24 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Navbar from "../components/Navbar.astro";
+import Hero from "../components/Hero.astro";
+import ServicesSection from "../components/ServicesSection.astro";
+import WhyChooseUs from "../components/WhyChooseUs.astro";
+import PortfolioSection from "../components/PortfolioSection.astro";
+import ContactSection from "../components/ContactSection.astro";
+import Footer from "../components/Footer.astro";
+import ConsultationModal from "../components/ConsultationModal.astro";
+---
+
+<BaseLayout>
+  <Navbar />
+  <main id="main-content" class="flex-1">
+    <Hero />
+    <ServicesSection showExploreLink />
+    <WhyChooseUs showCommitments={false} showAboutLink variant="alabaster" />
+    <PortfolioSection variant="sand-tint" showPortfolioLink />
+    <ContactSection />
+  </main>
+  <Footer />
+  <ConsultationModal />
+</BaseLayout>

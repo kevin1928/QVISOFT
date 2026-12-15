@@ -1,0 +1,30 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Navbar from "../components/Navbar.astro";
+import PageHeader from "../components/PageHeader.astro";
+import PortfolioSection from "../components/PortfolioSection.astro";
+import WhyChooseUs from "../components/WhyChooseUs.astro";
+import CtaBanner from "../components/CtaBanner.astro";
+import Footer from "../components/Footer.astro";
+import ConsultationModal from "../components/ConsultationModal.astro";
+---
+
+<BaseLayout
+  title="Portfolio & Case Studies | QviSoft Technical Services"
+  description="Review QviSoft Technical Services case studies across cloud migration, cybersecurity audits, record digitization, and custom software delivery."
+>
+  <Navbar />
+  <main id="main-content" class="flex-1">
+    <PageHeader
+      eyebrow="Our Work"
+      currentLabel="Portfolio"
+      title="Case Studies & Measurable Client Impact"
+      subtitle="See how QviSoft helps businesses and institutions eliminate manual bottlenecks, tighten security, and launch dependable digital systems."
+    />
+    <PortfolioSection variant="alabaster" />
+    <WhyChooseUs showCommitments={false} variant="sand-tint" />
+    <CtaBanner />
+  </main>
+  <Footer />
+  <ConsultationModal />
+</BaseLayout>

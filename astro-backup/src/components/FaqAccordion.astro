@@ -1,0 +1,91 @@
+---
+import { FAQS } from "../data/siteContent";
+---
+
+<section
+  id="faq"
+  aria-labelledby="faq-heading"
+  class="bg-surface-sand-tint py-16 sm:py-20"
+>
+  <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+    <div class="text-center">
+      <p class="font-sans text-xs font-semibold uppercase tracking-[0.18em] text-sand-deep">
+        Frequently Asked Questions
+      </p>
+      <h2
+        id="faq-heading"
+        class="mt-2 font-serif text-3xl font-bold tracking-tight text-ink-primary sm:text-4xl"
+      >
+        Clarity Before We Begin
+      </h2>
+    </div>
+
+    <div class="mt-10 divide-y divide-border-subtle rounded-xl border border-border-subtle bg-surface-white shadow-[0_4px_18px_rgba(26,26,26,0.04)]">
+      {
+        FAQS.map((item, idx) => (
+          <div class="faq-item">
+            <h3>
+              <button
+                type="button"
+                class="faq-trigger flex w-full items-center justify-between gap-4 px-6 py-5 text-left font-sans text-base font-semibold text-ink-primary transition-colors hover:text-sand-deep cursor-pointer focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-sand-deep"
+                aria-expanded={idx === 0 ? "true" : "false"}
+                aria-controls={`faq-panel-${idx}`}
+                id={`faq-btn-${idx}`}
+              >
+                <span>{item.question}</span>
+                <span
+                  aria-hidden="true"
+                  class="faq-chevron flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-sand-tint text-sand-deep transition-transform duration-200"
+                  style={idx === 0 ? "transform: rotate(180deg);" : ""}
+                >
+                  <svg
+                    class="h-4 w-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </span>
+              </button>
+            </h3>
+            <div
+              id={`faq-panel-${idx}`}
+              role="region"
+              aria-labelledby={`faq-btn-${idx}`}
+              class:list={[
+                "faq-panel px-6 pb-5 text-sm leading-relaxed text-ink-secondary",
+                idx !== 0 && "hidden",
+              ]}
+            >
+              {item.answer}
+            </div>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<script>
+  const triggers = document.querySelectorAll<HTMLButtonElement>(".faq-trigger");
+
+  triggers.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const panelId = btn.getAttribute("aria-controls");
+      if (!panelId) return;
+      const panel = document.getElementById(panelId);
+      const chevron = btn.querySelector<HTMLElement>(".faq-chevron");
+      const isExpanded = btn.getAttribute("aria-expanded") === "true";
+
+      btn.setAttribute("aria-expanded", String(!isExpanded));
+      panel?.classList.toggle("hidden", isExpanded);
+      if (chevron) {
+        chevron.style.transform = isExpanded ? "rotate(0deg)" : "rotate(180deg)";
+      }
+    });
+  });
+</script>

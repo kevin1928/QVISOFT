@@ -1,0 +1,122 @@
+---
+import { CLIENT_COMMITMENTS, TRUST_METRICS } from "../data/siteContent";
+
+interface Props {
+  showCommitments?: boolean;
+  showAboutLink?: boolean;
+  variant?: "alabaster" | "sand-tint";
+}
+
+const {
+  showCommitments = true,
+  showAboutLink = false,
+  variant = "alabaster",
+} = Astro.props;
+---
+
+<section
+  id="why-us"
+  aria-labelledby="why-us-heading"
+  class:list={[
+    "py-16 sm:py-20",
+    variant === "sand-tint" ? "bg-surface-sand-tint" : "bg-surface-alabaster",
+  ]}
+>
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-2xl text-center">
+      <p class="font-sans text-xs font-semibold uppercase tracking-[0.18em] text-sand-deep">
+        Why Choose QviSoft
+      </p>
+      <h2
+        id="why-us-heading"
+        class="mt-2 font-serif text-3xl font-bold tracking-tight text-ink-primary sm:text-4xl"
+      >
+        Engineering Reliability You Can Measure
+      </h2>
+      <p class="mt-3 text-base leading-relaxed text-ink-secondary">
+        We pair senior technical ownership with proactive monitoring so your systems stay secure, fast, and audit-ready.
+      </p>
+    </div>
+
+    <!-- Trust Metrics Strip -->
+    <div class="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      {
+        TRUST_METRICS.map((metric) => (
+          <div class="rounded-xl border border-border-subtle bg-surface-white p-6 shadow-[0_4px_18px_rgba(26,26,26,0.04)]">
+            <p class="font-serif text-3xl font-bold text-sand-deep sm:text-4xl">
+              {metric.value}
+            </p>
+            <p class="mt-1.5 font-sans text-base font-bold text-ink-primary">
+              {metric.label}
+            </p>
+            <p class="mt-2 text-sm leading-relaxed text-ink-secondary">
+              {metric.detail}
+            </p>
+          </div>
+        ))
+      }
+    </div>
+
+    <!-- Competitive Advantage / Client Commitments -->
+    {
+      showCommitments && (
+        <div class="mt-12 border-t border-border-subtle pt-10">
+          <div class="mb-6">
+            <p class="font-sans text-xs font-semibold uppercase tracking-[0.16em] text-sand-deep">
+              Competitive Advantage
+            </p>
+            <h3 class="mt-1 font-serif text-2xl font-bold text-ink-primary">
+              Our Commitments to Every Client
+            </h3>
+          </div>
+          <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {
+              CLIENT_COMMITMENTS.map((pillar) => (
+                <div class="flex items-start gap-3.5">
+                  <span
+                    aria-hidden="true"
+                    class="mt-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sand-primary/20 text-sand-deep"
+                  >
+                    <svg
+                      class="h-4 w-4"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                  </span>
+                  <div>
+                    <h4 class="font-sans text-base font-bold text-ink-primary">
+                      {pillar.title}
+                    </h4>
+                    <p class="mt-1 text-sm leading-relaxed text-ink-secondary">
+                      {pillar.description}
+                    </p>
+                  </div>
+                </div>
+              ))
+            }
+          </div>
+        </div>
+      )
+    }
+
+    {
+      showAboutLink && (
+        <div class="mt-8 flex justify-center">
+          <a
+            href="/about"
+            class="inline-flex items-center gap-2 rounded-full border border-sand-primary bg-surface-white px-6 py-2.5 text-sm font-semibold text-ink-primary transition-colors hover:bg-sand-primary hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-primary"
+          >
+            Read Our Story, Vision &amp; Commitments
+            <span aria-hidden="true">&rarr;</span>
+          </a>
+        </div>
+      )
+    }
+  </div>
+</section>

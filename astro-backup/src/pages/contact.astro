@@ -1,0 +1,28 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Navbar from "../components/Navbar.astro";
+import PageHeader from "../components/PageHeader.astro";
+import ContactSection from "../components/ContactSection.astro";
+import FaqAccordion from "../components/FaqAccordion.astro";
+import Footer from "../components/Footer.astro";
+import ConsultationModal from "../components/ConsultationModal.astro";
+---
+
+<BaseLayout
+  title="Contact & FAQ | QviSoft Technical Services"
+  description="Contact QviSoft Technical Services for a free IT consultation, custom software quote, cybersecurity audit, or GeM tender inquiry."
+>
+  <Navbar />
+  <main id="main-content" class="flex-1">
+    <PageHeader
+      eyebrow="Get In Touch"
+      currentLabel="Contact"
+      title="Start a Conversation With Our Engineering Team"
+      subtitle="Have a website, mobile app, cybersecurity, digitization, or managed IT requirement? Reach out directly or schedule a free technical consultation."
+    />
+    <ContactSection />
+    <FaqAccordion />
+  </main>
+  <Footer />
+  <ConsultationModal />
+</BaseLayout>
