@@ -17,7 +17,7 @@ export default function RegisterPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!isLoading && isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to="/admin" replace />;
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -49,7 +49,7 @@ export default function RegisterPage() {
         company: company.trim(),
         password,
       });
-      navigate("/dashboard", { replace: true });
+      navigate("/admin", { replace: true });
     } catch (err) {
       setError(
         err instanceof ApiClientError
@@ -63,15 +63,15 @@ export default function RegisterPage() {
 
   return (
     <Layout
-      title="Create Account | QviSoft Technical Services"
-      description="Register for a QviSoft Technical Services client account to submit, edit, and track IT project consultations."
+      title="Admin Portal Registration | QviSoft Technical Services"
+      description="Register an account for the QviSoft Technical Services portal."
     >
       <section className="bg-gradient-to-b from-surface-sand-tint to-surface-alabaster py-14 sm:py-20">
         <div className="mx-auto max-w-md px-4 sm:px-6">
           <div className="rounded-2xl border border-border-subtle bg-surface-white p-6 shadow-[0_10px_30px_rgba(26,26,26,0.07)] sm:p-8">
             <div className="text-center">
               <p className="font-sans text-xs font-semibold uppercase tracking-[0.18em] text-sand-deep">
-                QviSoft Client Portal
+                QviSoft Admin Portal
               </p>
               <h1 className="mt-2 font-serif text-3xl font-bold text-ink-primary">
                 Create Your Account
@@ -100,7 +100,7 @@ export default function RegisterPage() {
                   autoComplete="name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Jane Doe"
+                  placeholder="Rohan Patel"
                   className="mt-1.5 w-full rounded-lg border border-border-subtle bg-white px-3.5 py-2.5 text-sm text-ink-primary placeholder:text-ink-secondary/60 focus:border-sand-primary focus:outline-2 focus:outline-sand-primary/30"
                 />
               </div>
@@ -119,7 +119,7 @@ export default function RegisterPage() {
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="jane@company.com"
+                  placeholder="rohan@patelenterprises.in"
                   className="mt-1.5 w-full rounded-lg border border-border-subtle bg-white px-3.5 py-2.5 text-sm text-ink-primary placeholder:text-ink-secondary/60 focus:border-sand-primary focus:outline-2 focus:outline-sand-primary/30"
                 />
               </div>
@@ -137,7 +137,7 @@ export default function RegisterPage() {
                   autoComplete="organization"
                   value={company}
                   onChange={(e) => setCompany(e.target.value)}
-                  placeholder="Acme Corp"
+                  placeholder="Patel Enterprises"
                   className="mt-1.5 w-full rounded-lg border border-border-subtle bg-white px-3.5 py-2.5 text-sm text-ink-primary placeholder:text-ink-secondary/60 focus:border-sand-primary focus:outline-2 focus:outline-sand-primary/30"
                 />
               </div>
@@ -203,7 +203,7 @@ export default function RegisterPage() {
             <p className="mt-6 text-center text-sm text-ink-secondary">
               Already have an account?{" "}
               <Link
-                to="/login"
+                to="/admin/login"
                 className="font-semibold text-sand-deep hover:underline"
               >
                 Sign in here

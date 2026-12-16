@@ -104,13 +104,13 @@ export default function Navbar() {
           ))}
 
           <div className="ml-1 flex items-center gap-2.5 border-l border-border-subtle pl-4">
-            {!isLoading && isAuthenticated && user ? (
+            {!isLoading && isAuthenticated && user && (
               <>
                 <Link
-                  to="/dashboard"
-                  aria-current={isActive("/dashboard") ? "page" : undefined}
+                  to="/admin"
+                  aria-current={isActive("/admin") ? "page" : undefined}
                   className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-primary ${
-                    isActive("/dashboard")
+                    isActive("/admin")
                       ? "border-sand-deep bg-surface-sand-tint text-sand-deep"
                       : "border-border-subtle bg-white text-ink-primary hover:border-sand-primary hover:text-sand-deep"
                   }`}
@@ -128,33 +128,13 @@ export default function Navbar() {
                   Logout
                 </button>
               </>
-            ) : (
-              <>
-                <Link
-                  to="/login"
-                  aria-current={isActive("/login") ? "page" : undefined}
-                  className={`rounded text-sm font-semibold transition-colors px-2 py-1 ${
-                    isActive("/login")
-                      ? "text-sand-deep"
-                      : "text-ink-primary/85 hover:text-sand-deep"
-                  }`}
-                >
-                  Login
-                </Link>
-                <Link
-                  to="/register"
-                  className="inline-flex items-center justify-center rounded-full border border-border-subtle bg-white px-4 py-1.5 text-xs font-semibold text-ink-primary transition-colors hover:border-sand-primary hover:text-sand-deep"
-                >
-                  Register
-                </Link>
-              </>
             )}
 
             <button
               type="button"
               data-open-consultation
               onClick={() => openModal()}
-              className="inline-flex items-center justify-center rounded-full bg-sand-primary px-4 py-2 text-sm font-semibold text-white shadow-xs transition-all duration-150 hover:bg-sand-hover cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-primary"
+              className="inline-flex items-center justify-center rounded-full bg-sand-primary px-5 py-2 text-sm font-semibold text-white shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:bg-sand-hover hover:shadow-sm cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-primary"
             >
               Free Consultation
             </button>
@@ -208,7 +188,7 @@ export default function Navbar() {
       {drawerOpen && (
         <div
           id="mobile-drawer"
-          className="border-t border-border-subtle bg-surface-alabaster lg:hidden"
+          className="animate-slide-down border-t border-border-subtle bg-surface-alabaster lg:hidden"
           aria-label="Mobile navigation"
         >
           <nav className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-4 sm:px-6">
@@ -228,46 +208,27 @@ export default function Navbar() {
               </Link>
             ))}
 
-            <div className="my-2 border-t border-border-subtle pt-2">
-              {!isLoading && isAuthenticated && user ? (
-                <div className="space-y-2">
-                  <Link
-                    to="/dashboard"
-                    onClick={() => setDrawerOpen(false)}
-                    className="flex min-h-[44px] items-center justify-between rounded-lg bg-surface-sand-tint px-3 text-base font-bold text-sand-deep"
-                  >
-                    <span>Client Portal ({user.name})</span>
-                    <span className="rounded-full bg-white px-2.5 py-0.5 text-xs uppercase text-ink-primary">
-                      {user.role}
-                    </span>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => void handleLogout()}
-                    className="flex min-h-[44px] w-full items-center justify-center rounded-lg border border-border-subtle bg-white px-3 text-sm font-semibold text-ink-primary hover:bg-surface-sand-tint cursor-pointer"
-                  >
-                    Sign Out
-                  </button>
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 gap-2">
-                  <Link
-                    to="/login"
-                    onClick={() => setDrawerOpen(false)}
-                    className="flex min-h-[44px] items-center justify-center rounded-lg border border-border-subtle bg-white px-3 text-sm font-semibold text-ink-primary hover:bg-surface-sand-tint"
-                  >
-                    Login
-                  </Link>
-                  <Link
-                    to="/register"
-                    onClick={() => setDrawerOpen(false)}
-                    className="flex min-h-[44px] items-center justify-center rounded-lg bg-ink-primary px-3 text-sm font-semibold text-white hover:bg-[#2E2924]"
-                  >
-                    Register
-                  </Link>
-                </div>
-              )}
-            </div>
+            {!isLoading && isAuthenticated && user && (
+              <div className="my-2 space-y-2 border-t border-border-subtle pt-2">
+                <Link
+                  to="/admin"
+                  onClick={() => setDrawerOpen(false)}
+                  className="flex min-h-[44px] items-center justify-between rounded-lg bg-surface-sand-tint px-3 text-base font-bold text-sand-deep"
+                >
+                  <span>Admin Portal ({user.name})</span>
+                  <span className="rounded-full bg-white px-2.5 py-0.5 text-xs uppercase text-ink-primary">
+                    {user.role}
+                  </span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => void handleLogout()}
+                  className="flex min-h-[44px] w-full items-center justify-center rounded-lg border border-border-subtle bg-white px-3 text-sm font-semibold text-ink-primary hover:bg-surface-sand-tint cursor-pointer"
+                >
+                  Sign Out
+                </button>
+              </div>
+            )}
 
             <button
               type="button"

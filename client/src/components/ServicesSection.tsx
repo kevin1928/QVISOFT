@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
 import { SERVICES } from "../data/siteContent";
 import ServiceCard from "./ServiceCard";
+import Reveal from "./Reveal";
+import Tilt3D from "./Tilt3D";
 
 interface ServicesSectionProps {
   showExploreLink?: boolean;
@@ -20,8 +22,12 @@ export default function ServicesSection({
           Core Technical Services
         </h2>
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
-          {SERVICES.map((service) => (
-            <ServiceCard key={service.id} service={service} />
+          {SERVICES.map((service, idx) => (
+            <Reveal key={service.id} delayMs={idx * 75} className="h-full">
+              <Tilt3D className="h-full" maxTiltDeg={6}>
+                <ServiceCard service={service} />
+              </Tilt3D>
+            </Reveal>
           ))}
         </div>
 

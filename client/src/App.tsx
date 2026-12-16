@@ -17,18 +17,37 @@ const DashboardPage = lazy(() => import("./pages/DashboardPage"));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 
 function ScrollToHash() {
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, key } = useLocation();
 
   useEffect(() => {
-    if (hash) {
-      const target = document.getElementById(hash.slice(1));
+    if (!hash) {
+      window.scrollTo({ top: 0, behavior: "auto" });
+      return;
+    }
+
+    const id = hash.slice(1);
+    let attempts = 0;
+    let timerId: number | undefined;
+
+    const tryScroll = () => {
+      const target = document.getElementById(id);
       if (target) {
         target.scrollIntoView({ behavior: "smooth" });
         return;
       }
-    }
-    window.scrollTo({ top: 0, behavior: "auto" });
-  }, [pathname, hash]);
+      if (attempts < 20) {
+        attempts += 1;
+        timerId = window.setTimeout(tryScroll, 50);
+      }
+    };
+
+    tryScroll();
+    return () => {
+      if (timerId !== undefined) {
+        window.clearTimeout(timerId);
+      }
+    };
+  }, [pathname, hash, key]);
 
   return null;
 }
@@ -59,16 +78,27 @@ export default function App() {
                 <Route path="/about" element={<AboutPage />} />
                 <Route path="/portfolio" element={<PortfolioPage />} />
                 <Route path="/contact" element={<ContactPage />} />
-                <Route path="/login" element={<LoginPage />} />
-                <Route path="/register" element={<RegisterPage />} />
+
+                {/* Dedicated Admin Portal Routes */}
+                <Route path="/admin/login" element={<LoginPage />} />
+                <Route path="/admin/register" element={<RegisterPage />} />
                 <Route
-                  path="/dashboard"
+                  path="/admin"
                   element={
                     <ProtectedRoute>
                       <DashboardPage />
                     </ProtectedRoute>
                   }
                 />
+                <Route
+                  path="/admin/dashboard"
+                  element={
+                    <ProtectedRoute>
+                      <DashboardPage />
+                    </ProtectedRoute>
+                  }
+                />
+
                 <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </Suspense>

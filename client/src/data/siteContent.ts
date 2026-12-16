@@ -33,7 +33,7 @@ export const NAV_LINKS: NavLink[] = [
 ];
 
 export const HERO_CONTENT = {
-  headline: "QviSoft Technical Services \nEmpowering Innovation.",
+  headline: "QviSoft Technical Services\nEmpowering Innovation.",
   subheadline:
     "Technology that fits your business — custom IT services and software for businesses and government organisations.",
   ctaLabel: "Get A Free Consultation",
@@ -285,12 +285,12 @@ export const PROBLEMS_SOLVED: ProblemSolutionItem[] = [
   },
   {
     problem: "Security and downtime risks",
-    solution: "Audits, monitoring and IT support",
+    solution: "Audits, monitoring, and IT support",
     impact: "Prevent costly outages and protect institutional and customer data.",
   },
   {
     problem: "Unclear tech vendors and costs",
-    solution: "Fixed scope, milestones and transparent reporting",
+    solution: "Fixed scope, milestones, and transparent reporting",
     impact: "Know exactly what is shipping, when it delivers, and what it costs.",
   },
 ];
@@ -324,7 +324,7 @@ export const ENGAGEMENT_MODELS: NumberedCardItem[] = [
   {
     number: "06",
     title: "Tender Contracts",
-    description: "Structured government and institutional IT delivery won through formal bidding (e.g. GeM).",
+    description: "Structured government and institutional IT delivery won through formal bidding (e.g., GeM).",
   },
 ];
 
@@ -488,6 +488,7 @@ export const FALLBACK_CASE_STUDIES: CaseStudy[] = [
     solution:
       "Architected containerized workloads with automated cutovers, modernized the customer web portal, and tuned compute tiers.",
     outcome: "42% lower monthly infrastructure spend & 99.99% availability",
+    image: "/images/case-cloud.jpg",
   },
   {
     id: "healthcare-security",
@@ -499,6 +500,7 @@ export const FALLBACK_CASE_STUDIES: CaseStudy[] = [
     solution:
       "Executed full security audits, rolled out MFA with managed network monitoring, and standardized endpoint protection.",
     outcome: "100% audit readiness & 80% faster incident triage",
+    image: "/images/case-security.jpg",
   },
   {
     id: "logistics-portal",
@@ -510,6 +512,7 @@ export const FALLBACK_CASE_STUDIES: CaseStudy[] = [
     solution:
       "Digitized legacy records and built a responsive web & mobile operations portal with automated QA testing.",
     outcome: "3.2x faster order dispatch & zero manual entry errors",
+    image: "/images/case-logistics.jpg",
   },
 ];
 
@@ -542,11 +545,11 @@ export const FALLBACK_FAQS: FaqItem[] = [
 ];
 
 export const CONTACT_DETAILS = {
-  phone: "+1 (617) 555-0194",
-  phoneHref: "tel:+16175550194",
+  phone: "+91 63567 06638",
+  phoneHref: "tel:+916356706638",
   email: "contact@qvisoft.com",
   emailHref: "mailto:contact@qvisoft.com",
   website: "www.qvisoft.com",
-  location: "Serving Businesses & Public Institutions Worldwide",
+  location: "Near Swaminarayan Temple, Vankal, Dharampur Road, Valsad, Gujarat",
   hours: "Mon–Sat 9:00 AM – 7:00 PM (24/7 Critical Support)",
 };

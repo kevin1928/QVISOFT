@@ -22,7 +22,9 @@ export default function ConsultationForm({
   const [name, setName] = useState(user?.name || "");
   const [email, setEmail] = useState(user?.email || "");
   const [company, setCompany] = useState(user?.company || "");
-  const [service, setService] = useState("General IT Consultation");
+  const [service, setService] = useState(
+    prefillService || "General IT Consultation"
+  );
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [status, setStatus] = useState<{
@@ -39,9 +41,7 @@ export default function ConsultationForm({
   }, [user]);
 
   useEffect(() => {
-    if (prefillService) {
-      setService(prefillService);
-    }
+    setService(prefillService || "General IT Consultation");
   }, [prefillService]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -118,7 +118,7 @@ export default function ConsultationForm({
             autoComplete="name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Jane Doe"
+            placeholder="Rohan Patel"
             className="mt-1.5 w-full rounded-lg border border-border-subtle bg-white px-3.5 py-2.5 text-sm text-ink-primary placeholder:text-ink-secondary/60 focus:border-sand-primary focus:outline-2 focus:outline-sand-primary/30"
           />
         </div>
@@ -138,7 +138,7 @@ export default function ConsultationForm({
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="jane@company.com"
+            placeholder="rohan@patelenterprises.in"
             className="mt-1.5 w-full rounded-lg border border-border-subtle bg-white px-3.5 py-2.5 text-sm text-ink-primary placeholder:text-ink-secondary/60 focus:border-sand-primary focus:outline-2 focus:outline-sand-primary/30"
           />
         </div>
@@ -159,7 +159,7 @@ export default function ConsultationForm({
             autoComplete="organization"
             value={company}
             onChange={(e) => setCompany(e.target.value)}
-            placeholder="Acme Corp"
+            placeholder="Patel Enterprises"
             className="mt-1.5 w-full rounded-lg border border-border-subtle bg-white px-3.5 py-2.5 text-sm text-ink-primary placeholder:text-ink-secondary/60 focus:border-sand-primary focus:outline-2 focus:outline-sand-primary/30"
           />
         </div>

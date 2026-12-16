@@ -35,10 +35,11 @@ const EMPTY_CASE_STUDY: CaseStudyPayload = {
   challenge: "",
   solution: "",
   outcome: "",
+  image: "",
 };
 
 export default function DashboardPage() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const isAdmin = user?.role === "admin";
 
   const [health, setHealth] = useState<HealthResponse | null>(null);
@@ -133,9 +134,13 @@ export default function DashboardPage() {
         message: editMessage,
         ...(isAdmin ? { status: editStatus, notes: editNotes } : {}),
       });
-      setConsultations((prev) =>
-        prev.map((item) => (item._id === id ? res.data : item))
-      );
+      setConsultations((prev) => {
+        const updated = prev.map((item) => (item._id === id ? res.data : item));
+        if (statusFilter !== "all") {
+          return updated.filter((item) => item.status === statusFilter);
+        }
+        return updated;
+      });
       setEditingId(null);
       setActionMsg({ type: "success", text: "Consultation request updated." });
     } catch (err) {
@@ -226,8 +231,8 @@ export default function DashboardPage() {
       description="Manage your QviSoft consultation requests, track engineering reviews, and oversee project inquiries."
     >
       <PageHeader
-        eyebrow={isAdmin ? "Admin Workspace" : "Client Portal"}
-        currentLabel="Dashboard"
+        eyebrow={isAdmin ? "Admin Workspace" : "Portal Workspace"}
+        currentLabel="Admin Portal"
         title={`Welcome, ${user?.name || "Partner"}`}
         subtitle={
           isAdmin
@@ -257,6 +262,13 @@ export default function DashboardPage() {
                     {user.company}
                   </span>
                 )}
+                <button
+                  type="button"
+                  onClick={() => void logout()}
+                  className="ml-auto cursor-pointer rounded-full border border-border-subtle bg-white px-3 py-0.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-ink-primary hover:text-ink-primary"
+                >
+                  Sign Out
+                </button>
               </div>
             </div>
 
@@ -636,16 +648,27 @@ export default function DashboardPage() {
                       className="rounded-lg border border-border-subtle bg-white px-3 py-2 text-sm"
                     />
                   </div>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Case Study Title"
-                    value={studyForm.title}
-                    onChange={(e) =>
-                      setStudyForm((p) => ({ ...p, title: e.target.value }))
-                    }
-                    className="w-full rounded-lg border border-border-subtle bg-white px-3 py-2 text-sm"
-                  />
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <input
+                      type="text"
+                      required
+                      placeholder="Case Study Title"
+                      value={studyForm.title}
+                      onChange={(e) =>
+                        setStudyForm((p) => ({ ...p, title: e.target.value }))
+                      }
+                      className="w-full rounded-lg border border-border-subtle bg-white px-3 py-2 text-sm"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Image URL (optional, e.g. /images/case-cloud.jpg)"
+                      value={studyForm.image || ""}
+                      onChange={(e) =>
+                        setStudyForm((p) => ({ ...p, image: e.target.value }))
+                      }
+                      className="w-full rounded-lg border border-border-subtle bg-white px-3 py-2 text-sm"
+                    />
+                  </div>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <textarea
                       rows={2}
@@ -717,6 +740,7 @@ export default function DashboardPage() {
                                 challenge: study.challenge,
                                 solution: study.solution,
                                 outcome: study.outcome,
+                                image: study.image || "",
                               });
                               setShowStudyForm(true);
                             }}

@@ -1,6 +1,7 @@
 import { ENGAGEMENT_MODELS } from "../data/siteContent";
 import { useConsultationModal } from "../context/ModalContext";
 import NumberedCard from "./NumberedCard";
+import Reveal from "./Reveal";
 
 export default function EngagementModelsSection() {
   const { openModal } = useConsultationModal();
@@ -35,8 +36,10 @@ export default function EngagementModelsSection() {
         </div>
 
         <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {ENGAGEMENT_MODELS.map((model) => (
-            <NumberedCard key={model.number} item={model} />
+          {ENGAGEMENT_MODELS.map((model, idx) => (
+            <Reveal key={model.number} delayMs={(idx % 3) * 70} className="h-full">
+              <NumberedCard item={model} />
+            </Reveal>
           ))}
         </div>
       </div>

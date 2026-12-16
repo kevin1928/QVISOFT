@@ -1,5 +1,6 @@
 import { COMPANY_PURPOSE } from "../data/siteContent";
 import NumberedCard from "./NumberedCard";
+import Reveal from "./Reveal";
 
 export default function AboutPurposeSection() {
   return (
@@ -26,10 +27,40 @@ export default function AboutPurposeSection() {
 
         {/* Purpose Pillars (01–03) */}
         <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3 lg:gap-6">
-          {COMPANY_PURPOSE.pillars.map((pillar) => (
-            <NumberedCard key={pillar.number} item={pillar} />
+          {COMPANY_PURPOSE.pillars.map((pillar, idx) => (
+            <Reveal key={pillar.number} delayMs={idx * 75} className="h-full">
+              <NumberedCard item={pillar} />
+            </Reveal>
           ))}
         </div>
+
+        {/* Collaborative Engineering Team Photo */}
+        <Reveal delayMs={100}>
+          <div className="mt-8 overflow-hidden rounded-2xl border border-border-subtle bg-surface-white shadow-[0_6px_22px_rgba(26,26,26,0.05)]">
+            <div className="grid grid-cols-1 items-center lg:grid-cols-12">
+              <div className="aspect-[16/9] w-full overflow-hidden bg-surface-sand-tint lg:col-span-7 lg:aspect-[16/10]">
+                <img
+                  src="/images/about-team.jpg"
+                  alt="QviSoft engineering and design specialists collaborating over system architecture"
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover"
+                />
+              </div>
+              <div className="space-y-4 p-6 sm:p-8 lg:col-span-5">
+                <p className="font-sans text-xs font-semibold uppercase tracking-[0.16em] text-sand-deep">
+                  How We Work Together
+                </p>
+                <h3 className="font-serif text-2xl font-bold leading-snug text-ink-primary">
+                  Direct Access to Engineers, Designers &amp; IT Specialists
+                </h3>
+                <p className="text-sm leading-relaxed text-ink-secondary">
+                  From initial scoping in Valsad to remote deployments across businesses, campuses, and government departments, every engagement is led directly by builders who own the outcome.
+                </p>
+              </div>
+            </div>
+          </div>
+        </Reveal>
 
         {/* Vision & Mission Split */}
         <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 lg:gap-6">

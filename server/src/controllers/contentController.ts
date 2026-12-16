@@ -67,6 +67,7 @@ export const getCaseStudies = asyncHandler(
         challenge: s.challenge,
         solution: s.solution,
         outcome: s.outcome,
+        image: s.image || "",
         order: s.order,
         createdAt: s.createdAt?.toISOString(),
         updatedAt: s.updatedAt?.toISOString(),
@@ -88,6 +89,7 @@ export const createCaseStudy = asyncHandler(
     const solution =
       typeof req.body.solution === "string" ? req.body.solution.trim() : "";
     const outcome = typeof req.body.outcome === "string" ? req.body.outcome.trim() : "";
+    const image = typeof req.body.image === "string" ? req.body.image.trim() : "";
 
     if (!category || !client || !title || !challenge || !solution || !outcome) {
       throw new AppError("All case study fields are required.", 400);
@@ -105,6 +107,7 @@ export const createCaseStudy = asyncHandler(
       challenge,
       solution,
       outcome,
+      image,
       order: count + 1,
     });
 
@@ -120,6 +123,7 @@ export const createCaseStudy = asyncHandler(
         challenge: created.challenge,
         solution: created.solution,
         outcome: created.outcome,
+        image: created.image || "",
         order: created.order,
         createdAt: created.createdAt.toISOString(),
         updatedAt: created.updatedAt.toISOString(),
@@ -146,10 +150,11 @@ export const updateCaseStudy = asyncHandler(
       "challenge",
       "solution",
       "outcome",
+      "image",
     ];
     for (const field of fields) {
       const value = req.body[field];
-      if (typeof value === "string" && value.trim().length > 0) {
+      if (typeof value === "string" && (field === "image" || value.trim().length > 0)) {
         study[field] = value.trim();
       }
     }
@@ -168,6 +173,7 @@ export const updateCaseStudy = asyncHandler(
         challenge: study.challenge,
         solution: study.solution,
         outcome: study.outcome,
+        image: study.image || "",
         order: study.order,
         createdAt: study.createdAt.toISOString(),
         updatedAt: study.updatedAt.toISOString(),

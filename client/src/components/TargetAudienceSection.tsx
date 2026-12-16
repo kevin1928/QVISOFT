@@ -1,5 +1,6 @@
 import { TARGET_AUDIENCE } from "../data/siteContent";
 import NumberedCard from "./NumberedCard";
+import Reveal from "./Reveal";
 
 export default function TargetAudienceSection() {
   return (
@@ -27,8 +28,10 @@ export default function TargetAudienceSection() {
         </div>
 
         <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-5">
-          {TARGET_AUDIENCE.map((segment) => (
-            <NumberedCard key={segment.number} item={segment} compact />
+          {TARGET_AUDIENCE.map((segment, idx) => (
+            <Reveal key={segment.number} delayMs={idx * 65} className="h-full">
+              <NumberedCard item={segment} compact />
+            </Reveal>
           ))}
         </div>
       </div>

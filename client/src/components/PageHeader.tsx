@@ -32,7 +32,7 @@ export default function PageHeader({
           </span>
         </nav>
 
-        <div className="max-w-3xl">
+        <div className="animate-hero-fade max-w-3xl">
           <p className="font-sans text-xs font-semibold uppercase tracking-[0.18em] text-sand-deep">
             {eyebrow}
           </p>

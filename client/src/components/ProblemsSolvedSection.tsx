@@ -1,4 +1,5 @@
 import { PROBLEMS_SOLVED } from "../data/siteContent";
+import Reveal from "./Reveal";
 
 export default function ProblemsSolvedSection() {
   return (
@@ -24,11 +25,9 @@ export default function ProblemsSolvedSection() {
         </div>
 
         <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2 lg:gap-6">
-          {PROBLEMS_SOLVED.map((item) => (
-            <article
-              key={item.problem}
-              className="flex flex-col justify-between rounded-xl border border-border-subtle bg-surface-white p-6 shadow-[0_4px_18px_rgba(26,26,26,0.04)]"
-            >
+          {PROBLEMS_SOLVED.map((item, idx) => (
+            <Reveal key={item.problem} delayMs={idx * 80} className="h-full">
+              <article className="flex h-full flex-col justify-between rounded-xl border border-border-subtle bg-surface-white p-6 shadow-[0_4px_18px_rgba(26,26,26,0.04)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_12px_28px_rgba(26,26,26,0.08)]">
               <div>
                 <div className="flex items-start gap-3">
                   <span
@@ -67,7 +66,8 @@ export default function ProblemsSolvedSection() {
                   </div>
                 </div>
               </div>
-            </article>
+              </article>
+            </Reveal>
           ))}
         </div>
       </div>

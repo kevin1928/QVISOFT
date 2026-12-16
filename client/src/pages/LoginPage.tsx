@@ -19,7 +19,7 @@ export default function LoginPage() {
   const state = location.state as LocationState | null;
   const redirectTo = state?.from?.pathname
     ? `${state.from.pathname}${state.from.search || ""}`
-    : "/dashboard";
+    : "/admin";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -60,15 +60,15 @@ export default function LoginPage() {
 
   return (
     <Layout
-      title="Client Portal Sign In | QviSoft Technical Services"
-      description="Sign in to your QviSoft Technical Services client portal to submit and track IT consultation requests."
+      title="Admin Portal Sign In | QviSoft Technical Services"
+      description="Sign in to the QviSoft Technical Services admin portal to manage consultation requests and portfolio case studies."
     >
       <section className="bg-gradient-to-b from-surface-sand-tint to-surface-alabaster py-14 sm:py-20">
         <div className="mx-auto max-w-md px-4 sm:px-6">
           <div className="rounded-2xl border border-border-subtle bg-surface-white p-6 shadow-[0_10px_30px_rgba(26,26,26,0.07)] sm:p-8">
             <div className="text-center">
               <p className="font-sans text-xs font-semibold uppercase tracking-[0.18em] text-sand-deep">
-                QviSoft Client Portal
+                QviSoft Admin Portal
               </p>
               <h1 className="mt-2 font-serif text-3xl font-bold text-ink-primary">
                 Welcome Back
@@ -97,7 +97,7 @@ export default function LoginPage() {
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@company.com"
+                  placeholder="you@yourcompany.in"
                   className="mt-1.5 w-full rounded-lg border border-border-subtle bg-white px-3.5 py-2.5 text-sm text-ink-primary placeholder:text-ink-secondary/60 focus:border-sand-primary focus:outline-2 focus:outline-sand-primary/30"
                 />
               </div>
@@ -171,9 +171,9 @@ export default function LoginPage() {
             )}
 
             <p className="mt-6 text-center text-sm text-ink-secondary">
-              New to QviSoft?{" "}
+              Need an account?{" "}
               <Link
-                to="/register"
+                to="/admin/register"
                 className="font-semibold text-sand-deep hover:underline"
               >
                 Create an account

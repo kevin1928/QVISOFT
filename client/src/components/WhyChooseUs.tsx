@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { CLIENT_COMMITMENTS, TRUST_METRICS } from "../data/siteContent";
+import Reveal from "./Reveal";
 
 interface WhyChooseUsProps {
   showCommitments?: boolean;
@@ -38,21 +39,20 @@ export default function WhyChooseUs({
 
         {/* Trust Metrics Strip */}
         <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {TRUST_METRICS.map((metric) => (
-            <div
-              key={metric.label}
-              className="rounded-xl border border-border-subtle bg-surface-white p-6 shadow-[0_4px_18px_rgba(26,26,26,0.04)]"
-            >
-              <p className="font-serif text-3xl font-bold text-sand-deep sm:text-4xl">
-                {metric.value}
-              </p>
-              <p className="mt-1.5 font-sans text-base font-bold text-ink-primary">
-                {metric.label}
-              </p>
-              <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
-                {metric.detail}
-              </p>
-            </div>
+          {TRUST_METRICS.map((metric, idx) => (
+            <Reveal key={metric.label} delayMs={idx * 75} className="h-full">
+              <div className="h-full rounded-xl border border-border-subtle bg-surface-white p-6 shadow-[0_4px_18px_rgba(26,26,26,0.04)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_12px_28px_rgba(26,26,26,0.09)]">
+                <p className="font-serif text-3xl font-bold text-sand-deep sm:text-4xl">
+                  {metric.value}
+                </p>
+                <p className="mt-1.5 font-sans text-base font-bold text-ink-primary">
+                  {metric.label}
+                </p>
+                <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
+                  {metric.detail}
+                </p>
+              </div>
+            </Reveal>
           ))}
         </div>
 

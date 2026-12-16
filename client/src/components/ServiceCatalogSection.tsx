@@ -3,6 +3,7 @@ import type { CatalogIconType, CatalogServiceItem } from "../../../shared/types"
 import { FULL_SERVICE_CATALOG } from "../data/siteContent";
 import { api } from "../lib/api";
 import { useConsultationModal } from "../context/ModalContext";
+import Reveal from "./Reveal";
 
 const CATEGORIES = [
   "All",
@@ -230,17 +231,15 @@ export default function ServiceCatalogSection() {
             id="service-catalog-grid"
             className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
           >
-            {filteredServices.map((item) => (
-              <article
-                key={item.id}
-                className="catalog-card flex h-full flex-col justify-between rounded-xl border border-border-subtle bg-surface-white p-6 shadow-[0_4px_18px_rgba(26,26,26,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_26px_rgba(26,26,26,0.09)]"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-3">
-                    <span
-                      aria-hidden="true"
-                      className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-surface-sand-tint text-sand-deep"
-                    >
+            {filteredServices.map((item, idx) => (
+              <Reveal key={item.id} delayMs={(idx % 4) * 60} className="h-full">
+                <article className="group catalog-card flex h-full flex-col justify-between rounded-xl border border-border-subtle bg-surface-white p-6 shadow-[0_4px_18px_rgba(26,26,26,0.04)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_12px_28px_rgba(26,26,26,0.09)]">
+                  <div>
+                    <div className="flex items-center justify-between gap-3">
+                      <span
+                        aria-hidden="true"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-surface-sand-tint text-sand-deep transition-all duration-200 group-hover:scale-105 group-hover:bg-sand-primary group-hover:text-white"
+                      >
                       <CatalogIcon icon={item.icon} />
                     </span>
                     <span className="font-serif text-xs font-bold text-sand-deep">
@@ -270,7 +269,8 @@ export default function ServiceCatalogSection() {
                     <span aria-hidden="true">&rarr;</span>
                   </button>
                 </div>
-              </article>
+                </article>
+              </Reveal>
             ))}
           </div>
         )}

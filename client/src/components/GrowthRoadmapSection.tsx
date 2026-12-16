@@ -1,5 +1,6 @@
 import { GROWTH_ROADMAP } from "../data/siteContent";
 import NumberedCard from "./NumberedCard";
+import Reveal from "./Reveal";
 
 export default function GrowthRoadmapSection() {
   return (
@@ -55,8 +56,10 @@ export default function GrowthRoadmapSection() {
             Six Pillars of Sustainable Growth
           </h3>
           <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {GROWTH_ROADMAP.drivers.map((driver) => (
-              <NumberedCard key={driver.number} item={driver} compact />
+            {GROWTH_ROADMAP.drivers.map((driver, idx) => (
+              <Reveal key={driver.number} delayMs={(idx % 3) * 65} className="h-full">
+                <NumberedCard item={driver} compact />
+              </Reveal>
             ))}
           </div>
         </div>

@@ -8,6 +8,7 @@ export interface ICaseStudy extends Document {
   challenge: string;
   solution: string;
   outcome: string;
+  image?: string;
   order: number;
   createdAt: Date;
   updatedAt: Date;
@@ -45,6 +46,11 @@ const caseStudySchema = new Schema<ICaseStudy>(
       type: String,
       required: [true, "Measured outcome is required"],
       trim: true,
+    },
+    image: {
+      type: String,
+      trim: true,
+      default: "",
     },
     order: { type: Number, default: 0 },
   },

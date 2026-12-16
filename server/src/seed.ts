@@ -157,6 +157,7 @@ const SEED_CASE_STUDIES: CaseStudy[] = [
     solution:
       "Architected containerized workloads with automated cutovers, modernized the customer web portal, and tuned compute tiers.",
     outcome: "42% lower monthly infrastructure spend & 99.99% availability",
+    image: "/images/case-cloud.jpg",
     order: 1,
   },
   {
@@ -169,6 +170,7 @@ const SEED_CASE_STUDIES: CaseStudy[] = [
     solution:
       "Executed full security audits, rolled out MFA with managed network monitoring, and standardized endpoint protection.",
     outcome: "100% audit readiness & 80% faster incident triage",
+    image: "/images/case-security.jpg",
     order: 2,
   },
   {
@@ -181,6 +183,7 @@ const SEED_CASE_STUDIES: CaseStudy[] = [
     solution:
       "Digitized legacy records and built a responsive web & mobile operations portal with automated QA testing.",
     outcome: "3.2x faster order dispatch & zero manual entry errors",
+    image: "/images/case-logistics.jpg",
     order: 3,
   },
 ];

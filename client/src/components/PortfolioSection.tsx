@@ -4,6 +4,8 @@ import type { CaseStudy } from "../../../shared/types";
 import { FALLBACK_CASE_STUDIES } from "../data/siteContent";
 import { api } from "../lib/api";
 import { useConsultationModal } from "../context/ModalContext";
+import Reveal from "./Reveal";
+import Tilt3D from "./Tilt3D";
 
 interface PortfolioSectionProps {
   variant?: "alabaster" | "sand-tint";
@@ -113,46 +115,60 @@ export default function PortfolioSection({
           </div>
         ) : (
           <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
-            {studies.map((study) => (
-              <article
-                key={study._id || study.id}
-                className="flex h-full flex-col justify-between rounded-xl border border-border-subtle bg-surface-white p-6 shadow-[0_6px_22px_rgba(26,26,26,0.05)] transition-transform duration-200 hover:-translate-y-1"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex rounded-full bg-sand-light/30 px-3 py-1 text-xs font-semibold text-sand-deep">
-                      {study.category}
-                    </span>
-                    <span className="text-xs font-medium text-ink-secondary">
-                      {study.client}
-                    </span>
-                  </div>
-
-                  <h3 className="mt-4 font-sans text-lg font-bold leading-snug text-ink-primary">
-                    {study.title}
-                  </h3>
-
-                  <dl className="mt-4 space-y-3 text-sm leading-relaxed text-ink-secondary">
+            {studies.map((study, idx) => (
+              <Reveal key={study._id || study.id} delayMs={idx * 90} className="h-full">
+                <Tilt3D className="h-full" maxTiltDeg={5}>
+                  <article className="group flex h-full flex-col justify-between overflow-hidden rounded-xl border border-border-subtle bg-surface-white shadow-[0_6px_22px_rgba(26,26,26,0.05)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_14px_34px_rgba(26,26,26,0.10)]">
                     <div>
-                      <dt className="font-semibold text-ink-primary">Challenge</dt>
-                      <dd className="mt-0.5">{study.challenge}</dd>
-                    </div>
-                    <div>
-                      <dt className="font-semibold text-ink-primary">Solution</dt>
-                      <dd className="mt-0.5">{study.solution}</dd>
-                    </div>
-                  </dl>
-                </div>
+                      {study.image && (
+                        <div className="aspect-[16/9] w-full overflow-hidden border-b border-border-subtle bg-surface-sand-tint">
+                          <img
+                            src={study.image}
+                            alt={`${study.title} — ${study.client}`}
+                            loading="lazy"
+                            decoding="async"
+                            className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                          />
+                        </div>
+                      )}
+                      <div className="p-6 pb-0">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="inline-flex rounded-full bg-sand-light/30 px-3 py-1 text-xs font-semibold text-sand-deep">
+                            {study.category}
+                          </span>
+                          <span className="text-xs font-medium text-ink-secondary">
+                            {study.client}
+                          </span>
+                        </div>
 
-                <div className="mt-5 border-t border-border-subtle pt-4">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-sand-deep">
-                    Measured Impact
-                  </p>
-                  <p className="mt-1 text-sm font-bold text-ink-primary">
-                    {study.outcome}
-                  </p>
-                </div>
-              </article>
+                        <h3 className="mt-4 font-sans text-lg font-bold leading-snug text-ink-primary">
+                          {study.title}
+                        </h3>
+
+                        <dl className="mt-4 space-y-3 text-sm leading-relaxed text-ink-secondary">
+                          <div>
+                            <dt className="font-semibold text-ink-primary">Challenge</dt>
+                            <dd className="mt-0.5">{study.challenge}</dd>
+                          </div>
+                          <div>
+                            <dt className="font-semibold text-ink-primary">Solution</dt>
+                            <dd className="mt-0.5">{study.solution}</dd>
+                          </div>
+                        </dl>
+                      </div>
+                    </div>
+
+                    <div className="mx-6 mb-6 mt-5 border-t border-border-subtle pt-4">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-sand-deep">
+                        Measured Impact
+                      </p>
+                      <p className="mt-1 text-sm font-bold text-ink-primary">
+                        {study.outcome}
+                      </p>
+                    </div>
+                  </article>
+                </Tilt3D>
+              </Reveal>
             ))}
           </div>
         )}

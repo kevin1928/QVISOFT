@@ -46,14 +46,6 @@ export default function Footer() {
                   FAQ
                 </Link>
               </li>
-              <li>
-                <Link
-                  to="/dashboard"
-                  className="rounded transition-colors hover:text-ink-primary hover:underline focus-visible:outline-2 focus-visible:outline-ink-primary"
-                >
-                  Client Portal
-                </Link>
-              </li>
             </ul>
           </div>
 
@@ -91,7 +83,7 @@ export default function Footer() {
             </h2>
             <div className="mt-3 flex items-center gap-3">
               <Link
-                to="/contact"
+                to="/contact#contact"
                 aria-label="QviSoft on X"
                 className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#2A241E] text-white transition-colors hover:bg-ink-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-primary"
               >
@@ -100,7 +92,7 @@ export default function Footer() {
                 </svg>
               </Link>
               <Link
-                to="/contact"
+                to="/contact#contact"
                 aria-label="QviSoft on LinkedIn"
                 className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#2A241E] text-white transition-colors hover:bg-ink-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-primary"
               >
@@ -109,7 +101,7 @@ export default function Footer() {
                 </svg>
               </Link>
               <Link
-                to="/contact"
+                to="/contact#contact"
                 aria-label="QviSoft on Instagram"
                 className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#2A241E] text-white transition-colors hover:bg-ink-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-primary"
               >
@@ -120,7 +112,7 @@ export default function Footer() {
                 </svg>
               </Link>
               <Link
-                to="/contact"
+                to="/contact#contact"
                 aria-label="QviSoft on YouTube"
                 className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#2A241E] text-white transition-colors hover:bg-ink-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-primary"
               >

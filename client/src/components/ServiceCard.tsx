@@ -6,10 +6,10 @@ interface ServiceCardProps {
 
 export default function ServiceCard({ service }: ServiceCardProps) {
   return (
-    <article className="flex h-full flex-col rounded-xl border border-white/70 bg-surface-white p-6 shadow-[0_6px_24px_rgba(26,26,26,0.08)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_14px_32px_rgba(26,26,26,0.12)]">
+    <article className="group flex h-full flex-col rounded-xl border border-white/70 bg-surface-white p-6 shadow-[0_6px_24px_rgba(26,26,26,0.08)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_14px_32px_rgba(26,26,26,0.12)]">
       <div className="flex items-center gap-3">
         <span
-          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-sand-tint text-sand-deep"
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-sand-tint text-sand-deep transition-all duration-200 group-hover:scale-105 group-hover:bg-sand-primary group-hover:text-white"
           aria-hidden="true"
         >
           {service.icon === "server" && (

@@ -96,6 +96,7 @@ export interface CaseStudy {
   challenge: string;
   solution: string;
   outcome: string;
+  image?: string;
   order?: number;
   createdAt?: string;
   updatedAt?: string;
@@ -108,6 +109,7 @@ export interface CaseStudyPayload {
   challenge: string;
   solution: string;
   outcome: string;
+  image?: string;
 }
 
 export interface FaqItem {

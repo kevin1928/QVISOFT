@@ -26,6 +26,11 @@ export default function ConsultationModal() {
         e.preventDefault();
         closeModal();
       }}
+      onClose={() => {
+        if (isOpen) {
+          closeModal();
+        }
+      }}
       onClick={(e) => {
         if (e.target === dialogRef.current) {
           closeModal();
@@ -70,11 +75,14 @@ export default function ConsultationModal() {
         </div>
 
         <div className="mt-5">
-          <ConsultationForm
-            formId="modal-consultation-form"
-            submitLabel="Send Consultation Request"
-            prefillService={prefillService}
-          />
+          {isOpen && (
+            <ConsultationForm
+              key={prefillService || "general"}
+              formId="modal-consultation-form"
+              submitLabel="Send Consultation Request"
+              prefillService={prefillService}
+            />
+          )}
         </div>
       </div>
     </dialog>

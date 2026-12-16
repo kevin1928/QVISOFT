@@ -100,7 +100,7 @@ export default function FaqAccordion() {
                       id={`faq-panel-${idx}`}
                       role="region"
                       aria-labelledby={`faq-btn-${idx}`}
-                      className="faq-panel px-6 pb-5 text-sm leading-relaxed text-ink-secondary"
+                      className="faq-panel animate-slide-down px-6 pb-5 text-sm leading-relaxed text-ink-secondary"
                     >
                       {item.answer}
                     </div>
