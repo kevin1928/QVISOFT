@@ -5,21 +5,24 @@ import { env } from "./config/env";
 
 async function startServer(): Promise<void> {
   await connectDatabase();
-  console.log("[DB] Connected to MongoDB");
 
   const app = createApp();
-  const server = app.listen(env.port, () => {
+  const server = app.listen(env.port, "0.0.0.0", () => {
     console.log(
-      `[API] QviSoft server running in ${env.nodeEnv} mode on port ${env.port}`
+      `[API] QviSoft server running in ${env.nodeEnv} mode on http://0.0.0.0:${env.port}`
     );
   });
 
   const shutdown = (signal: string) => {
     console.log(`[Server] ${signal} received. Closing HTTP server...`);
     server.close(() => {
-      void mongoose.disconnect().finally(() => {
+      if (mongoose.connection.readyState !== 0) {
+        void mongoose.disconnect().finally(() => {
+          process.exit(0);
+        });
+      } else {
         process.exit(0);
-      });
+      }
     });
   };
 

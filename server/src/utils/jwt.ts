@@ -10,12 +10,24 @@ export interface TokenPayload extends JwtPayload {
   role: UserRole;
 }
 
-const baseCookieOptions: CookieOptions = {
-  httpOnly: true,
-  sameSite: env.isProd && env.crossSiteCookies ? "none" : "lax",
-  secure: env.isProd,
-  path: "/",
+type CookieRequestLike = {
+  secure?: boolean;
+  headers: Record<string, string | string[] | undefined>;
 };
+
+function getCookieOptions(req?: CookieRequestLike): CookieOptions {
+  const isHttps =
+    Boolean(req?.secure) ||
+    req?.headers["x-forwarded-proto"] === "https" ||
+    (env.isProd && env.crossSiteCookies);
+
+  return {
+    httpOnly: true,
+    sameSite: isHttps ? "none" : "lax",
+    secure: isHttps,
+    path: "/",
+  };
+}
 
 export function signAuthToken(userId: string, role: UserRole): string {
   const expiresIn = env.jwtExpiresIn as SignOptions["expiresIn"];
@@ -26,13 +38,17 @@ export function verifyAuthToken(token: string): TokenPayload {
   return jwt.verify(token, env.jwtSecret) as TokenPayload;
 }
 
-export function setAuthCookie(res: Response, token: string): void {
+export function setAuthCookie(
+  res: Response,
+  token: string,
+  req?: CookieRequestLike
+): void {
   res.cookie(AUTH_COOKIE_NAME, token, {
-    ...baseCookieOptions,
+    ...getCookieOptions(req),
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
   });
 }
 
-export function clearAuthCookie(res: Response): void {
-  res.clearCookie(AUTH_COOKIE_NAME, baseCookieOptions);
+export function clearAuthCookie(res: Response, req?: CookieRequestLike): void {
+  res.clearCookie(AUTH_COOKIE_NAME, getCookieOptions(req));
 }

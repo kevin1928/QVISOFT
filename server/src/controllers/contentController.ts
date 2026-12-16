@@ -6,6 +6,8 @@ import type {
   CatalogServiceItem,
   FaqItem,
 } from "../../../shared/types";
+import { isDatabaseConnected } from "../config/db";
+import { inMemoryStore } from "../data/inMemoryStore";
 import { ServiceCatalog } from "../models/ServiceCatalog";
 import { CaseStudyModel } from "../models/CaseStudy";
 import { FaqModel } from "../models/Faq";
@@ -26,6 +28,14 @@ export const getServices = asyncHandler(
   ): Promise<void> => {
     const category =
       typeof req.query.category === "string" ? req.query.category.trim() : "";
+
+    if (!isDatabaseConnected()) {
+      res.status(200).json({
+        success: true,
+        data: inMemoryStore.getServices(category),
+      });
+      return;
+    }
 
     const filter = category && category !== "All" ? { category } : {};
     const services = await ServiceCatalog.find(filter).sort({ order: 1, number: 1 }).lean();
@@ -52,6 +62,14 @@ export const getCaseStudies = asyncHandler(
     _req: Request,
     res: Response<ApiSuccessResponse<CaseStudy[]>>
   ): Promise<void> => {
+    if (!isDatabaseConnected()) {
+      res.status(200).json({
+        success: true,
+        data: inMemoryStore.getCaseStudies(),
+      });
+      return;
+    }
+
     const studies = await CaseStudyModel.find()
       .sort({ order: 1, createdAt: -1 })
       .lean();
@@ -97,6 +115,26 @@ export const createCaseStudy = asyncHandler(
 
     const baseSlug = slugify(title) || "case-study";
     const id = `${baseSlug}-${Date.now().toString(36)}`;
+
+    if (!isDatabaseConnected()) {
+      const created = inMemoryStore.createCaseStudy({
+        id,
+        category,
+        client,
+        title,
+        challenge,
+        solution,
+        outcome,
+        image,
+      });
+      res.status(201).json({
+        success: true,
+        message: "Case study created.",
+        data: created,
+      });
+      return;
+    }
+
     const count = await CaseStudyModel.countDocuments();
 
     const created = await CaseStudyModel.create({
@@ -138,6 +176,20 @@ export const updateCaseStudy = asyncHandler(
     res: Response<ApiSuccessResponse<CaseStudy>>
   ): Promise<void> => {
     const { id } = req.params;
+
+    if (!isDatabaseConnected()) {
+      const updated = inMemoryStore.updateCaseStudy(id, req.body);
+      if (!updated) {
+        throw new AppError("Case study not found.", 404);
+      }
+      res.status(200).json({
+        success: true,
+        message: "Case study updated.",
+        data: updated,
+      });
+      return;
+    }
+
     const study = await CaseStudyModel.findById(id);
     if (!study) {
       throw new AppError("Case study not found.", 404);
@@ -187,6 +239,19 @@ export const deleteCaseStudy = asyncHandler(
     req: Request<{ id: string }>,
     res: Response<ApiSuccessResponse<{ deletedId: string }>>
   ): Promise<void> => {
+    if (!isDatabaseConnected()) {
+      const deleted = inMemoryStore.deleteCaseStudy(req.params.id);
+      if (!deleted) {
+        throw new AppError("Case study not found.", 404);
+      }
+      res.status(200).json({
+        success: true,
+        message: "Case study deleted.",
+        data: { deletedId: req.params.id },
+      });
+      return;
+    }
+
     const study = await CaseStudyModel.findByIdAndDelete(req.params.id);
     if (!study) {
       throw new AppError("Case study not found.", 404);
@@ -202,6 +267,14 @@ export const deleteCaseStudy = asyncHandler(
 
 export const getFaqs = asyncHandler(
   async (_req: Request, res: Response<ApiSuccessResponse<FaqItem[]>>): Promise<void> => {
+    if (!isDatabaseConnected()) {
+      res.status(200).json({
+        success: true,
+        data: inMemoryStore.getFaqs(),
+      });
+      return;
+    }
+
     const faqs = await FaqModel.find().sort({ order: 1 }).lean();
 
     res.status(200).json({

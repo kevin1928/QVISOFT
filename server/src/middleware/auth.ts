@@ -1,4 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
+import { isDatabaseConnected } from "../config/db";
+import { inMemoryStore } from "../data/inMemoryStore";
 import { User } from "../models/User";
 import { AUTH_COOKIE_NAME, verifyAuthToken } from "../utils/jwt";
 import { AppError, asyncHandler } from "./errorHandler";
@@ -28,7 +30,10 @@ export const protect = asyncHandler(
     }
 
     const decoded = verifyAuthToken(token);
-    const user = await User.findById(decoded.userId);
+    const user = isDatabaseConnected()
+      ? await User.findById(decoded.userId)
+      : inMemoryStore.findUserById(decoded.userId);
+
     if (!user) {
       throw new AppError("Account no longer exists. Please sign in again.", 401);
     }
@@ -48,7 +53,9 @@ export const optionalAuth = asyncHandler(
 
     try {
       const decoded = verifyAuthToken(token);
-      const user = await User.findById(decoded.userId);
+      const user = isDatabaseConnected()
+        ? await User.findById(decoded.userId)
+        : inMemoryStore.findUserById(decoded.userId);
       if (user) {
         req.user = user;
       }

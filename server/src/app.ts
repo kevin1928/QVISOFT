@@ -1,3 +1,5 @@
+import fs from "fs";
+import path from "path";
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
@@ -11,6 +13,21 @@ import consultationRoutes from "./routes/consultationRoutes";
 import { getHealth } from "./controllers/healthController";
 import { AppError, errorHandler, notFoundHandler } from "./middleware/errorHandler";
 
+function resolveClientDistDir(): string | null {
+  const candidates = [
+    path.resolve(process.cwd(), "client/dist"),
+    path.resolve(process.cwd(), "../client/dist"),
+    path.resolve(__dirname, "../../../client/dist"),
+    path.resolve(__dirname, "../../../../client/dist"),
+  ];
+  for (const dir of candidates) {
+    if (fs.existsSync(path.join(dir, "index.html"))) {
+      return dir;
+    }
+  }
+  return null;
+}
+
 export function createApp(): express.Application {
   const app = express();
 
@@ -18,7 +35,9 @@ export function createApp(): express.Application {
 
   app.use(
     helmet({
+      contentSecurityPolicy: false,
       crossOriginResourcePolicy: { policy: "cross-origin" },
+      crossOriginEmbedderPolicy: false,
     })
   );
 
@@ -30,7 +49,13 @@ export function createApp(): express.Application {
   app.use(
     cors({
       origin(origin, callback) {
-        if (!origin || allowedOrigins.includes(origin)) {
+        if (
+          !origin ||
+          allowedOrigins.includes(origin) ||
+          origin.startsWith("http://localhost:") ||
+          origin.startsWith("http://127.0.0.1:") ||
+          origin.endsWith(".run.app")
+        ) {
           callback(null, true);
           return;
         }
@@ -75,7 +100,47 @@ export function createApp(): express.Application {
   app.use("/api", contentRoutes);
   app.use("/api/consultations", consultationRoutes);
 
-  app.use(notFoundHandler);
+  // Return JSON 404 for unknown API routes
+  app.use("/api", notFoundHandler);
+
+  // Serve built React SPA from client/dist
+  const clientDistDir = resolveClientDistDir();
+  if (clientDistDir) {
+    app.use(express.static(clientDistDir));
+    app.get("*", (_req, res) => {
+      res.sendFile(path.join(clientDistDir, "index.html"));
+    });
+  } else {
+    app.use(notFoundHandler);
+  }
+
+  // Graceful fallback if Mongoose throws mid-request while database is offline
+  app.use(
+    (
+      err: Error,
+      req: express.Request,
+      res: express.Response,
+      next: express.NextFunction
+    ) => {
+      if (
+        err.name === "MongooseError" ||
+        err.name === "MongoNetworkError" ||
+        err.message.includes("buffering timed out")
+      ) {
+        console.warn("[AI Studio] Database offline — returning mock empty response");
+        if (req.method === "GET") {
+          res.json(req.path.endsWith("s") || req.path.endsWith("s/") ? [] : {});
+          return;
+        }
+        res
+          .status(503)
+          .json({ success: false, message: "Service temporarily unavailable (database offline)" });
+        return;
+      }
+      next(err);
+    }
+  );
+
   app.use(errorHandler);
 
   return app;

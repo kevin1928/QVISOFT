@@ -5,6 +5,8 @@ import type {
   LoginPayload,
   RegisterPayload,
 } from "../../../shared/types";
+import { isDatabaseConnected } from "../config/db";
+import { inMemoryStore } from "../data/inMemoryStore";
 import { User } from "../models/User";
 import { AppError, asyncHandler } from "../middleware/errorHandler";
 import {
@@ -44,29 +46,58 @@ export const register = asyncHandler(
       );
     }
 
-    const existing = await User.findOne({ email });
-    if (existing) {
+    if (isDatabaseConnected()) {
+      const existing = await User.findOne({ email });
+      if (existing) {
+        throw new AppError("An account with this email already exists.", 409, {
+          email: "Email is already registered.",
+        });
+      }
+
+      const user = await User.create({
+        name,
+        email,
+        password,
+        company,
+        role: "user",
+      });
+
+      const token = signAuthToken(String(user._id), user.role);
+      setAuthCookie(res, token, req);
+
+      res.status(201).json({
+        success: true,
+        message: "Account created successfully.",
+        data: {
+          user: user.toAuthUser(),
+          token,
+        },
+      });
+      return;
+    }
+
+    const existingMem = inMemoryStore.findUserByEmail(email);
+    if (existingMem) {
       throw new AppError("An account with this email already exists.", 409, {
         email: "Email is already registered.",
       });
     }
 
-    const user = await User.create({
+    const memUser = await inMemoryStore.createUser({
       name,
       email,
       password,
       company,
-      role: "user",
     });
-
-    const token = signAuthToken(String(user._id), user.role);
-    setAuthCookie(res, token);
+    const token = signAuthToken(memUser._id, memUser.role);
+    setAuthCookie(res, token, req);
 
     res.status(201).json({
       success: true,
       message: "Account created successfully.",
       data: {
-        user: user.toAuthUser(),
+        user: memUser.toAuthUser(),
+        token,
       },
     });
   }
@@ -85,27 +116,48 @@ export const login = asyncHandler(
       throw new AppError("Please provide both a valid email and password.", 400);
     }
 
-    const user = await User.findOne({ email }).select("+password");
-    if (!user || !(await user.comparePassword(password))) {
+    if (isDatabaseConnected()) {
+      const user = await User.findOne({ email }).select("+password");
+      if (!user || !(await user.comparePassword(password))) {
+        throw new AppError("Invalid email or password.", 401);
+      }
+
+      const token = signAuthToken(String(user._id), user.role);
+      setAuthCookie(res, token, req);
+
+      res.status(200).json({
+        success: true,
+        message: "Signed in successfully.",
+        data: {
+          user: user.toAuthUser(),
+          token,
+        },
+      });
+      return;
+    }
+
+    const memUser = inMemoryStore.findUserByEmail(email);
+    if (!memUser || !(await memUser.comparePassword(password))) {
       throw new AppError("Invalid email or password.", 401);
     }
 
-    const token = signAuthToken(String(user._id), user.role);
-    setAuthCookie(res, token);
+    const token = signAuthToken(memUser._id, memUser.role);
+    setAuthCookie(res, token, req);
 
     res.status(200).json({
       success: true,
       message: "Signed in successfully.",
       data: {
-        user: user.toAuthUser(),
+        user: memUser.toAuthUser(),
+        token,
       },
     });
   }
 );
 
 export const logout = asyncHandler(
-  async (_req: Request, res: Response<ApiSuccessResponse<null>>): Promise<void> => {
-    clearAuthCookie(res);
+  async (req: Request, res: Response<ApiSuccessResponse<null>>): Promise<void> => {
+    clearAuthCookie(res, req);
     res.status(200).json({
       success: true,
       message: "Signed out successfully.",
