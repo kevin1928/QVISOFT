@@ -62,6 +62,7 @@ async function request<T>(
     headers.set("Content-Type", "application/json");
   }
   headers.set("Accept", "application/json");
+  headers.set("X-Requested-With", "QviSoft-Client");
 
   const token = getStoredToken();
   if (token && !headers.has("Authorization")) {

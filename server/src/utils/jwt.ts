@@ -17,25 +17,29 @@ type CookieRequestLike = {
 
 function getCookieOptions(req?: CookieRequestLike): CookieOptions {
   const isHttps =
-    Boolean(req?.secure) ||
-    req?.headers["x-forwarded-proto"] === "https" ||
-    (env.isProd && env.crossSiteCookies);
+    Boolean(req?.secure) || req?.headers["x-forwarded-proto"] === "https";
+  const useCrossSite = env.isProd && env.crossSiteCookies && isHttps;
 
   return {
     httpOnly: true,
-    sameSite: isHttps ? "none" : "lax",
-    secure: isHttps,
+    sameSite: useCrossSite ? "none" : "lax",
+    secure: env.isProd || isHttps,
     path: "/",
   };
 }
 
 export function signAuthToken(userId: string, role: UserRole): string {
   const expiresIn = env.jwtExpiresIn as SignOptions["expiresIn"];
-  return jwt.sign({ userId, role }, env.jwtSecret, { expiresIn });
+  return jwt.sign({ userId, role }, env.jwtSecret, {
+    algorithm: "HS256",
+    expiresIn,
+  });
 }
 
 export function verifyAuthToken(token: string): TokenPayload {
-  return jwt.verify(token, env.jwtSecret) as TokenPayload;
+  return jwt.verify(token, env.jwtSecret, {
+    algorithms: ["HS256"],
+  }) as TokenPayload;
 }
 
 export function setAuthCookie(

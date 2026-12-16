@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import mongoose from "mongoose";
 import type { ApiSuccessResponse, HealthResponse } from "../../../shared/types";
+import { env } from "../config/env";
 import { asyncHandler } from "../middleware/errorHandler";
 
 const READY_STATE_MAP: Record<
@@ -30,7 +31,7 @@ export const getHealth = asyncHandler(
     }
 
     const payload: HealthResponse = {
-      status: "ok",
+      status: isHealthy ? "ok" : "degraded",
       timestamp: new Date().toISOString(),
       uptimeSeconds: Math.round(process.uptime()),
       database: {
@@ -39,7 +40,7 @@ export const getHealth = asyncHandler(
       },
     };
 
-    res.status(200).json({
+    res.status(isHealthy || !env.isProd ? 200 : 503).json({
       success: true,
       data: payload,
     });

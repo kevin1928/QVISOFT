@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import mongoose from "mongoose";
 import type {
   ApiSuccessResponse,
   ConsultationRecord,
@@ -61,12 +62,17 @@ export const createConsultation = asyncHandler(
       typeof req.body.message === "string" ? req.body.message.trim() : "";
 
     const errors: Record<string, string> = {};
-    if (name.length < 2) errors.name = "Full name is required (min 2 characters).";
-    if (!/^\S+@\S+\.\S+$/.test(email)) {
+    if (name.length < 2 || name.length > 100) {
+      errors.name = "Full name must be between 2 and 100 characters.";
+    }
+    if (email.length > 120 || !/^\S+@\S+\.\S+$/.test(email)) {
       errors.email = "A valid work email address is required.";
     }
-    if (message.length < 10) {
-      errors.message = "Please describe your project (at least 10 characters).";
+    if (company.length > 120) {
+      errors.company = "Company name cannot exceed 120 characters.";
+    }
+    if (message.length < 10 || message.length > 2500) {
+      errors.message = "Project details must be between 10 and 2500 characters.";
     }
 
     if (Object.keys(errors).length > 0) {
@@ -102,7 +108,7 @@ export const createConsultation = asyncHandler(
       service,
       message,
       status: "new",
-      userId: req.user?._id ?? null,
+      userId: req.user?._id ? String(req.user._id) : null,
     });
 
     res.status(201).json({
@@ -201,6 +207,10 @@ export const getConsultationById = asyncHandler(
       return;
     }
 
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      throw new AppError("Invalid consultation ID.", 400);
+    }
+
     const doc = await ConsultationModel.findById(req.params.id);
     if (!doc) {
       throw new AppError("Consultation request not found.", 404);
@@ -248,6 +258,10 @@ export const updateConsultation = asyncHandler(
       return;
     }
 
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      throw new AppError("Invalid consultation ID.", 400);
+    }
+
     const doc = await ConsultationModel.findById(req.params.id);
     if (!doc) {
       throw new AppError("Consultation request not found.", 404);
@@ -258,15 +272,22 @@ export const updateConsultation = asyncHandler(
     }
 
     if (typeof req.body.company === "string") {
-      doc.company = req.body.company.trim();
+      const trimmedCompany = req.body.company.trim();
+      if (trimmedCompany.length > 120) {
+        throw new AppError("Company name cannot exceed 120 characters.", 400);
+      }
+      doc.company = trimmedCompany;
     }
     if (typeof req.body.service === "string" && req.body.service.trim()) {
-      doc.service = req.body.service.trim();
+      doc.service = req.body.service.trim().slice(0, 120);
     }
     if (typeof req.body.message === "string") {
       const trimmed = req.body.message.trim();
-      if (trimmed.length < 10) {
-        throw new AppError("Project details must be at least 10 characters.", 400);
+      if (trimmed.length < 10 || trimmed.length > 2500) {
+        throw new AppError(
+          "Project details must be between 10 and 2500 characters.",
+          400
+        );
       }
       doc.message = trimmed;
     }
@@ -279,7 +300,11 @@ export const updateConsultation = asyncHandler(
         doc.status = req.body.status;
       }
       if (typeof req.body.notes === "string") {
-        doc.notes = req.body.notes.trim();
+        const trimmedNotes = req.body.notes.trim();
+        if (trimmedNotes.length > 1000) {
+          throw new AppError("Notes cannot exceed 1000 characters.", 400);
+        }
+        doc.notes = trimmedNotes;
       }
     } else if (req.body.status && req.body.status === "archived") {
       doc.status = "archived";
@@ -315,6 +340,10 @@ export const deleteConsultation = asyncHandler(
         data: { deletedId: req.params.id },
       });
       return;
+    }
+
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      throw new AppError("Invalid consultation ID.", 400);
     }
 
     const doc = await ConsultationModel.findById(req.params.id);

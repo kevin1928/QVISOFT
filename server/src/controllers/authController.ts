@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import bcrypt from "bcryptjs";
 import type {
   ApiSuccessResponse,
   AuthResponse,
@@ -15,8 +16,12 @@ import {
   signAuthToken,
 } from "../utils/jwt";
 
+// Precomputed dummy bcrypt hash to keep invalid-email login timing consistent
+const DUMMY_PASSWORD_HASH =
+  "$2b$12$C6UzMDM.H6dfI/f/IKcEeO6N8a8R9vXWQ0mV5k6v/5hB7tN5Q7R3K";
+
 function isValidEmail(email: string): boolean {
-  return /^\S+@\S+\.\S+$/.test(email);
+  return email.length <= 120 && /^\S+@\S+\.\S+$/.test(email);
 }
 
 export const register = asyncHandler(
@@ -32,8 +37,13 @@ export const register = asyncHandler(
       typeof req.body.company === "string" ? req.body.company.trim() : "";
 
     const errors: Record<string, string> = {};
-    if (name.length < 2) errors.name = "Full name must be at least 2 characters.";
+    if (name.length < 2 || name.length > 80) {
+      errors.name = "Full name must be between 2 and 80 characters.";
+    }
     if (!isValidEmail(email)) errors.email = "Please enter a valid email address.";
+    if (company.length > 120) {
+      errors.company = "Company name cannot exceed 120 characters.";
+    }
     if (password.length < 8 || password.length > 72) {
       errors.password = "Password must be between 8 and 72 characters.";
     }
@@ -70,7 +80,6 @@ export const register = asyncHandler(
         message: "Account created successfully.",
         data: {
           user: user.toAuthUser(),
-          token,
         },
       });
       return;
@@ -97,7 +106,6 @@ export const register = asyncHandler(
       message: "Account created successfully.",
       data: {
         user: memUser.toAuthUser(),
-        token,
       },
     });
   }
@@ -112,13 +120,18 @@ export const login = asyncHandler(
       typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : "";
     const password = typeof req.body.password === "string" ? req.body.password : "";
 
-    if (!isValidEmail(email) || !password) {
+    if (!isValidEmail(email) || !password || password.length > 72) {
       throw new AppError("Please provide both a valid email and password.", 400);
     }
 
     if (isDatabaseConnected()) {
       const user = await User.findOne({ email }).select("+password");
-      if (!user || !(await user.comparePassword(password))) {
+      if (!user) {
+        await bcrypt.compare(password, DUMMY_PASSWORD_HASH);
+        throw new AppError("Invalid email or password.", 401);
+      }
+
+      if (!(await user.comparePassword(password))) {
         throw new AppError("Invalid email or password.", 401);
       }
 
@@ -130,14 +143,18 @@ export const login = asyncHandler(
         message: "Signed in successfully.",
         data: {
           user: user.toAuthUser(),
-          token,
         },
       });
       return;
     }
 
     const memUser = inMemoryStore.findUserByEmail(email);
-    if (!memUser || !(await memUser.comparePassword(password))) {
+    if (!memUser) {
+      await bcrypt.compare(password, DUMMY_PASSWORD_HASH);
+      throw new AppError("Invalid email or password.", 401);
+    }
+
+    if (!(await memUser.comparePassword(password))) {
       throw new AppError("Invalid email or password.", 401);
     }
 
@@ -149,7 +166,6 @@ export const login = asyncHandler(
       message: "Signed in successfully.",
       data: {
         user: memUser.toAuthUser(),
-        token,
       },
     });
   }

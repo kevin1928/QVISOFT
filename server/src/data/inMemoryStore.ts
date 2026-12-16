@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import bcrypt from "bcryptjs";
+import { env } from "../config/env";
 import type {
   AuthUser,
   CaseStudy,
@@ -214,6 +215,7 @@ const services: CatalogServiceItem[] = [
   },
 ];
 
+
 const nowIso = new Date().toISOString();
 
 const caseStudies: CaseStudy[] = [
@@ -267,6 +269,7 @@ const caseStudies: CaseStudy[] = [
   },
 ];
 
+
 const faqs: FaqItem[] = [
   {
     _id: "faq-01",
@@ -306,6 +309,7 @@ const faqs: FaqItem[] = [
   },
 ];
 
+
 const demoUser = makeUser({
   id: "user-demo-01",
   name: "Aarav Mehta",
@@ -324,9 +328,11 @@ const adminUser = makeUser({
   role: "admin",
 });
 
-const users: InMemoryUser[] = [demoUser, adminUser];
+const users: InMemoryUser[] = env.isProd ? [] : [demoUser, adminUser];
 
-const consultations: ConsultationRecord[] = [
+const consultations: ConsultationRecord[] = env.isProd
+  ? []
+  : [
   {
     _id: "con-01",
     name: demoUser.name,
@@ -370,6 +376,7 @@ const consultations: ConsultationRecord[] = [
     updatedAt: nowIso,
   },
 ];
+
 
 export const inMemoryStore = {
   // Users

@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
+import mongoose from "mongoose";
 import { isDatabaseConnected } from "../config/db";
 import { inMemoryStore } from "../data/inMemoryStore";
 import { User } from "../models/User";
@@ -30,6 +31,10 @@ export const protect = asyncHandler(
     }
 
     const decoded = verifyAuthToken(token);
+    if (isDatabaseConnected() && !mongoose.isValidObjectId(decoded.userId)) {
+      throw new AppError("Invalid authentication session.", 401);
+    }
+
     const user = isDatabaseConnected()
       ? await User.findById(decoded.userId)
       : inMemoryStore.findUserById(decoded.userId);

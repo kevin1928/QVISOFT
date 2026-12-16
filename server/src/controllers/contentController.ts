@@ -1,11 +1,19 @@
 import type { Request, Response } from "express";
+import mongoose from "mongoose";
 import type {
   ApiSuccessResponse,
   CaseStudy,
   CaseStudyPayload,
   CatalogServiceItem,
   FaqItem,
+  ServiceCategory,
 } from "../../../shared/types";
+
+const VALID_SERVICE_CATEGORIES: ServiceCategory[] = [
+  "Engineering & QA",
+  "Design & Digital Growth",
+  "Security & IT Operations",
+];
 import { isDatabaseConnected } from "../config/db";
 import { inMemoryStore } from "../data/inMemoryStore";
 import { ServiceCatalog } from "../models/ServiceCatalog";
@@ -19,6 +27,41 @@ function slugify(input: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 60);
+}
+
+function validateImageUrl(image: string): string {
+  if (!image) return "";
+  if (image.length > 500) {
+    throw new AppError("Image path cannot exceed 500 characters.", 400);
+  }
+  if (image.startsWith("/images/") && !image.includes("..")) {
+    return image;
+  }
+  try {
+    const parsed = new URL(image);
+    if (parsed.protocol === "https:") {
+      return image;
+    }
+  } catch {
+    // invalid URL
+  }
+  throw new AppError(
+    "Image must be a relative /images/... path or an https:// URL.",
+    400
+  );
+}
+
+function assertBoundedField(
+  label: string,
+  value: string,
+  maxLength: number
+): void {
+  if (!value) {
+    throw new AppError(`${label} is required.`, 400);
+  }
+  if (value.length > maxLength) {
+    throw new AppError(`${label} cannot exceed ${maxLength} characters.`, 400);
+  }
 }
 
 export const getServices = asyncHandler(
@@ -37,8 +80,15 @@ export const getServices = asyncHandler(
       return;
     }
 
-    const filter = category && category !== "All" ? { category } : {};
-    const services = await ServiceCatalog.find(filter).sort({ order: 1, number: 1 }).lean();
+    const filter =
+      category &&
+      category !== "All" &&
+      VALID_SERVICE_CATEGORIES.includes(category as ServiceCategory)
+        ? { category: category as ServiceCategory }
+        : {};
+    const services = await ServiceCatalog.find(filter)
+      .sort({ order: 1, number: 1 })
+      .lean();
 
     res.status(200).json({
       success: true,
@@ -107,11 +157,15 @@ export const createCaseStudy = asyncHandler(
     const solution =
       typeof req.body.solution === "string" ? req.body.solution.trim() : "";
     const outcome = typeof req.body.outcome === "string" ? req.body.outcome.trim() : "";
-    const image = typeof req.body.image === "string" ? req.body.image.trim() : "";
+    const imageInput = typeof req.body.image === "string" ? req.body.image.trim() : "";
 
-    if (!category || !client || !title || !challenge || !solution || !outcome) {
-      throw new AppError("All case study fields are required.", 400);
-    }
+    assertBoundedField("Category", category, 80);
+    assertBoundedField("Client", client, 120);
+    assertBoundedField("Title", title, 160);
+    assertBoundedField("Challenge", challenge, 1000);
+    assertBoundedField("Solution", solution, 1000);
+    assertBoundedField("Outcome", outcome, 240);
+    const image = validateImageUrl(imageInput);
 
     const baseSlug = slugify(title) || "case-study";
     const id = `${baseSlug}-${Date.now().toString(36)}`;
@@ -178,7 +232,11 @@ export const updateCaseStudy = asyncHandler(
     const { id } = req.params;
 
     if (!isDatabaseConnected()) {
-      const updated = inMemoryStore.updateCaseStudy(id, req.body);
+      const patch: Partial<CaseStudyPayload> = { ...req.body };
+      if (typeof patch.image === "string") {
+        patch.image = validateImageUrl(patch.image.trim());
+      }
+      const updated = inMemoryStore.updateCaseStudy(id, patch);
       if (!updated) {
         throw new AppError("Case study not found.", 404);
       }
@@ -190,10 +248,24 @@ export const updateCaseStudy = asyncHandler(
       return;
     }
 
+    if (!mongoose.isValidObjectId(id)) {
+      throw new AppError("Invalid case study ID.", 400);
+    }
+
     const study = await CaseStudyModel.findById(id);
     if (!study) {
       throw new AppError("Case study not found.", 404);
     }
+
+    const maxLengths: Record<keyof CaseStudyPayload, number> = {
+      category: 80,
+      client: 120,
+      title: 160,
+      challenge: 1000,
+      solution: 1000,
+      outcome: 240,
+      image: 500,
+    };
 
     const fields: Array<keyof CaseStudyPayload> = [
       "category",
@@ -206,8 +278,14 @@ export const updateCaseStudy = asyncHandler(
     ];
     for (const field of fields) {
       const value = req.body[field];
-      if (typeof value === "string" && (field === "image" || value.trim().length > 0)) {
-        study[field] = value.trim();
+      if (typeof value === "string") {
+        const trimmed = value.trim();
+        if (field === "image") {
+          study.image = validateImageUrl(trimmed);
+        } else if (trimmed.length > 0) {
+          assertBoundedField(field, trimmed, maxLengths[field]);
+          study[field] = trimmed;
+        }
       }
     }
 
@@ -250,6 +328,10 @@ export const deleteCaseStudy = asyncHandler(
         data: { deletedId: req.params.id },
       });
       return;
+    }
+
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      throw new AppError("Invalid case study ID.", 400);
     }
 
     const study = await CaseStudyModel.findByIdAndDelete(req.params.id);

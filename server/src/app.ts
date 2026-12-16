@@ -11,6 +11,7 @@ import authRoutes from "./routes/authRoutes";
 import contentRoutes from "./routes/contentRoutes";
 import consultationRoutes from "./routes/consultationRoutes";
 import { getHealth } from "./controllers/healthController";
+import { AUTH_COOKIE_NAME } from "./utils/jwt";
 import { AppError, errorHandler, notFoundHandler } from "./middleware/errorHandler";
 
 function resolveClientDistDir(): string | null {
@@ -28,14 +29,41 @@ function resolveClientDistDir(): string | null {
   return null;
 }
 
+function isOriginAllowed(origin: string, allowedOrigins: string[]): boolean {
+  if (allowedOrigins.includes(origin)) return true;
+  if (!env.isProd) {
+    return (
+      origin.startsWith("http://localhost:") ||
+      origin.startsWith("http://127.0.0.1:")
+    );
+  }
+  return false;
+}
+
 export function createApp(): express.Application {
   const app = express();
 
   app.set("trust proxy", 1);
+  app.disable("x-powered-by");
 
   app.use(
     helmet({
-      contentSecurityPolicy: false,
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'"],
+          styleSrc: ["'self'", "'unsafe-inline'"],
+          imgSrc: ["'self'", "data:", "https:"],
+          fontSrc: ["'self'", "data:"],
+          connectSrc: ["'self'"],
+          objectSrc: ["'none'"],
+          frameAncestors: ["'none'"],
+          baseUri: ["'self'"],
+          formAction: ["'self'"],
+        },
+      },
+      frameguard: { action: "deny" },
+      referrerPolicy: { policy: "strict-origin-when-cross-origin" },
       crossOriginResourcePolicy: { policy: "cross-origin" },
       crossOriginEmbedderPolicy: false,
     })
@@ -49,13 +77,7 @@ export function createApp(): express.Application {
   app.use(
     cors({
       origin(origin, callback) {
-        if (
-          !origin ||
-          allowedOrigins.includes(origin) ||
-          origin.startsWith("http://localhost:") ||
-          origin.startsWith("http://127.0.0.1:") ||
-          origin.endsWith(".run.app")
-        ) {
+        if (!origin || isOriginAllowed(origin, allowedOrigins)) {
           callback(null, true);
           return;
         }
@@ -69,6 +91,41 @@ export function createApp(): express.Application {
   app.use(express.urlencoded({ extended: true, limit: "100kb" }));
   app.use(cookieParser());
   app.use(mongoSanitize());
+
+  // CSRF defense-in-depth for cookie-authenticated state-changing requests
+  app.use("/api", (req, _res, next) => {
+    const safeMethods = new Set(["GET", "HEAD", "OPTIONS"]);
+    if (safeMethods.has(req.method)) {
+      next();
+      return;
+    }
+
+    const originHeader = req.get("origin");
+    if (originHeader && !isOriginAllowed(originHeader, allowedOrigins)) {
+      next(new AppError("Cross-site request blocked.", 403));
+      return;
+    }
+
+    const hasSessionCookie = Boolean(req.cookies?.[AUTH_COOKIE_NAME]);
+    if (hasSessionCookie) {
+      const referer = req.get("referer");
+      let refererAllowed = false;
+      if (referer) {
+        try {
+          refererAllowed = isOriginAllowed(new URL(referer).origin, allowedOrigins);
+        } catch {
+          refererAllowed = false;
+        }
+      }
+      const hasCustomHeader = req.get("x-requested-with") === "QviSoft-Client";
+      if (!originHeader && !refererAllowed && !hasCustomHeader) {
+        next(new AppError("CSRF validation failed for session cookie request.", 403));
+        return;
+      }
+    }
+
+    next();
+  });
 
   const apiLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -92,10 +149,21 @@ export function createApp(): express.Application {
     },
   });
 
+  const registerLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+      success: false,
+      message: "Too many registration attempts. Please try again later.",
+    },
+  });
+
   app.use("/api", apiLimiter);
   app.get("/api/health", getHealth);
   app.use("/api/auth/login", authLimiter);
-  app.use("/api/auth/register", authLimiter);
+  app.use("/api/auth/register", registerLimiter);
   app.use("/api/auth", authRoutes);
   app.use("/api", contentRoutes);
   app.use("/api/consultations", consultationRoutes);
@@ -113,33 +181,6 @@ export function createApp(): express.Application {
   } else {
     app.use(notFoundHandler);
   }
-
-  // Graceful fallback if Mongoose throws mid-request while database is offline
-  app.use(
-    (
-      err: Error,
-      req: express.Request,
-      res: express.Response,
-      next: express.NextFunction
-    ) => {
-      if (
-        err.name === "MongooseError" ||
-        err.name === "MongoNetworkError" ||
-        err.message.includes("buffering timed out")
-      ) {
-        console.warn("[AI Studio] Database offline — returning mock empty response");
-        if (req.method === "GET") {
-          res.json(req.path.endsWith("s") || req.path.endsWith("s/") ? [] : {});
-          return;
-        }
-        res
-          .status(503)
-          .json({ success: false, message: "Service temporarily unavailable (database offline)" });
-        return;
-      }
-      next(err);
-    }
-  );
 
   app.use(errorHandler);
 
