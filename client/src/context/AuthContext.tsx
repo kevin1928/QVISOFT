@@ -32,7 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshUser = useCallback(async () => {
     try {
-      const res = await api.auth.me();
+      const res = await api.auth.session();
       setUser(res.data.user);
     } catch {
       setUser(null);

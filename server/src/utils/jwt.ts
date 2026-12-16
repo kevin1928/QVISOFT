@@ -23,7 +23,7 @@ function getCookieOptions(req?: CookieRequestLike): CookieOptions {
   return {
     httpOnly: true,
     sameSite: useCrossSite ? "none" : "lax",
-    secure: env.isProd || isHttps,
+    secure: isHttps,
     path: "/",
   };
 }

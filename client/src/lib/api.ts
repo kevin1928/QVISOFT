@@ -11,31 +11,11 @@ import type {
   HealthResponse,
   LoginPayload,
   RegisterPayload,
+  SessionResponse,
   UpdateConsultationPayload,
 } from "../../../shared/types";
 
 const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
-const TOKEN_STORAGE_KEY = "qvisoft_auth_token";
-
-function getStoredToken(): string | null {
-  try {
-    return window.localStorage.getItem(TOKEN_STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function setStoredToken(token: string | null): void {
-  try {
-    if (token) {
-      window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
-    } else {
-      window.localStorage.removeItem(TOKEN_STORAGE_KEY);
-    }
-  } catch {
-    // Ignore storage quota or sandbox restrictions
-  }
-}
 
 export class ApiClientError extends Error {
   public readonly status: number;
@@ -64,20 +44,11 @@ async function request<T>(
   headers.set("Accept", "application/json");
   headers.set("X-Requested-With", "QviSoft-Client");
 
-  const token = getStoredToken();
-  if (token && !headers.has("Authorization")) {
-    headers.set("Authorization", `Bearer ${token}`);
-  }
-
   const response = await fetch(`${API_BASE}${path}`, {
     ...options,
     headers,
     credentials: "include",
   });
-
-  if (response.status === 401 && path === "/api/auth/me") {
-    setStoredToken(null);
-  }
 
   let payload: ApiSuccessResponse<T> | ApiErrorResponse | null = null;
   try {
@@ -104,31 +75,21 @@ export const api = {
   health: () => request<HealthResponse>("/api/health"),
 
   auth: {
-    register: async (data: RegisterPayload) => {
-      const res = await request<AuthResponse>("/api/auth/register", {
+    register: (data: RegisterPayload) =>
+      request<AuthResponse>("/api/auth/register", {
         method: "POST",
         body: JSON.stringify(data),
-      });
-      if (res.data.token) setStoredToken(res.data.token);
-      return res;
-    },
-    login: async (data: LoginPayload) => {
-      const res = await request<AuthResponse>("/api/auth/login", {
+      }),
+    login: (data: LoginPayload) =>
+      request<AuthResponse>("/api/auth/login", {
         method: "POST",
         body: JSON.stringify(data),
-      });
-      if (res.data.token) setStoredToken(res.data.token);
-      return res;
-    },
-    logout: async () => {
-      try {
-        return await request<null>("/api/auth/logout", {
-          method: "POST",
-        });
-      } finally {
-        setStoredToken(null);
-      }
-    },
+      }),
+    logout: () =>
+      request<null>("/api/auth/logout", {
+        method: "POST",
+      }),
+    session: () => request<SessionResponse>("/api/auth/session"),
     me: () => request<AuthResponse>("/api/auth/me"),
   },
 

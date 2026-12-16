@@ -5,6 +5,7 @@ import type {
   AuthResponse,
   LoginPayload,
   RegisterPayload,
+  SessionResponse,
 } from "../../../shared/types";
 import { isDatabaseConnected } from "../config/db";
 import { inMemoryStore } from "../data/inMemoryStore";
@@ -178,6 +179,20 @@ export const logout = asyncHandler(
       success: true,
       message: "Signed out successfully.",
       data: null,
+    });
+  }
+);
+
+export const getSession = asyncHandler(
+  async (
+    req: Request,
+    res: Response<ApiSuccessResponse<SessionResponse>>
+  ): Promise<void> => {
+    res.status(200).json({
+      success: true,
+      data: {
+        user: req.user ? req.user.toAuthUser() : null,
+      },
     });
   }
 );

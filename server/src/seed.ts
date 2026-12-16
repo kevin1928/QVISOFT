@@ -230,7 +230,7 @@ async function runSeed(): Promise<void> {
       await ServiceCatalog.findOneAndUpdate(
         { id: service.id },
         { $set: service },
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: "after" }
       );
     }
     console.log(`[Seed] Upserted ${SEED_SERVICES.length} catalog services.`);
@@ -239,7 +239,7 @@ async function runSeed(): Promise<void> {
       await CaseStudyModel.findOneAndUpdate(
         { id: study.id },
         { $set: study },
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: "after" }
       );
     }
     console.log(`[Seed] Upserted ${SEED_CASE_STUDIES.length} case studies.`);
@@ -248,7 +248,7 @@ async function runSeed(): Promise<void> {
       await FaqModel.findOneAndUpdate(
         { question: faq.question },
         { $set: faq },
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: "after" }
       );
     }
     console.log(`[Seed] Upserted ${SEED_FAQS.length} FAQs.`);

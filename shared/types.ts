@@ -16,6 +16,10 @@ export interface AuthResponse {
   message?: string;
 }
 
+export interface SessionResponse {
+  user: AuthUser | null;
+}
+
 export interface RegisterPayload {
   name: string;
   email: string;
