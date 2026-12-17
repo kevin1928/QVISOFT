@@ -1,10 +1,14 @@
 import mongoose from "mongoose";
 import { createApp } from "./app";
-import { connectDatabase } from "./config/db";
+import { connectDatabase, isDatabaseConnected } from "./config/db";
 import { env } from "./config/env";
+import { ensurePublicCatalogSeeded } from "./data/seedCatalog";
 
 async function startServer(): Promise<void> {
   await connectDatabase();
+  if (isDatabaseConnected()) {
+    await ensurePublicCatalogSeeded();
+  }
 
   const app = createApp();
   const server = app.listen(env.port, "0.0.0.0", () => {
