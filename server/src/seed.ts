@@ -135,7 +135,12 @@ async function runSeed(): Promise<void> {
       getProductionAdminCredentials();
     }
 
-    await connectDatabase();
+    const connected = await connectDatabase();
+    if (!connected) {
+      throw new Error(
+        "Cannot seed because MongoDB is unavailable. Check the Atlas network access list and MONGODB_URI, then try again."
+      );
+    }
     console.log("[Seed] Connected to MongoDB.");
 
     for (const service of SEED_SERVICES) {
