@@ -27,6 +27,12 @@ export interface RegisterPayload {
   company?: string;
 }
 
+export interface CreateAdminPayload {
+  name: string;
+  email: string;
+  password: string;
+}
+
 export interface LoginPayload {
   email: string;
   password: string;

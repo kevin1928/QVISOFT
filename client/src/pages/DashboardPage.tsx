@@ -1,5 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import type { ConsultationRecord, ConsultationStatus } from "@shared/types";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent,
+} from "react";
+import type {
+  ConsultationRecord,
+  ConsultationStatus,
+  CreateAdminPayload,
+} from "@shared/types";
 import { useAuth } from "../context/AuthContext";
 import { ApiClientError, api } from "../lib/api";
 
@@ -68,6 +78,16 @@ export default function DashboardPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editStatus, setEditStatus] = useState<ConsultationStatus>("new");
   const [editNotes, setEditNotes] = useState("");
+  const [isAdminFormOpen, setIsAdminFormOpen] = useState(false);
+  const [isCreatingAdmin, setIsCreatingAdmin] = useState(false);
+  const [adminName, setAdminName] = useState("");
+  const [adminEmail, setAdminEmail] = useState("");
+  const [adminPassword, setAdminPassword] = useState("");
+  const [adminPasswordConfirmation, setAdminPasswordConfirmation] = useState("");
+  const [adminFeedback, setAdminFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
 
   useEffect(() => {
     document.title = "Client Requests | QviSoft Technical Services";
@@ -170,6 +190,69 @@ export default function DashboardPage() {
     }
   };
 
+  const createAdmin = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setAdminFeedback(null);
+
+    const payload: CreateAdminPayload = {
+      name: adminName.trim(),
+      email: adminEmail.trim(),
+      password: adminPassword,
+    };
+
+    if (payload.name.length < 2) {
+      setAdminFeedback({ type: "error", text: "Name must be at least 2 characters." });
+      return;
+    }
+    if (!/^\S+@\S+\.\S+$/.test(payload.email)) {
+      setAdminFeedback({ type: "error", text: "Enter a valid email address." });
+      return;
+    }
+    if (payload.password.length < 12 || payload.password.length > 72) {
+      setAdminFeedback({
+        type: "error",
+        text: "Admin password must be between 12 and 72 characters.",
+      });
+      return;
+    }
+    if (payload.password !== adminPasswordConfirmation) {
+      setAdminFeedback({ type: "error", text: "Passwords do not match." });
+      return;
+    }
+
+    setIsCreatingAdmin(true);
+    try {
+      await api.auth.createAdmin(payload);
+      setAdminName("");
+      setAdminEmail("");
+      setAdminPassword("");
+      setAdminPasswordConfirmation("");
+      setAdminFeedback({
+        type: "success",
+        text: "Administrator account created. They can now sign in at /admin/login.",
+      });
+    } catch (error) {
+      setAdminFeedback({
+        type: "error",
+        text:
+          error instanceof ApiClientError
+            ? error.message
+            : "Could not create the administrator account. Please try again.",
+      });
+    } finally {
+      setIsCreatingAdmin(false);
+    }
+  };
+
+  const toggleAdminForm = () => {
+    if (isAdminFormOpen) {
+      setAdminPassword("");
+      setAdminPasswordConfirmation("");
+    }
+    setAdminFeedback(null);
+    setIsAdminFormOpen(!isAdminFormOpen);
+  };
+
   return (
     <div className="min-h-screen bg-surface-alabaster">
       <a
@@ -231,15 +314,130 @@ export default function DashboardPage() {
                 and keep private notes on your follow-up.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => void fetchConsultations(page)}
-              disabled={isLoading}
-              className="inline-flex cursor-pointer items-center justify-center rounded-full border border-border-subtle bg-surface-white px-4 py-2 text-sm font-semibold text-ink-primary transition-colors hover:border-sand-primary disabled:cursor-wait disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sand-deep"
-            >
-              {isLoading ? "Refreshing…" : "Refresh requests"}
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                aria-expanded={isAdminFormOpen}
+                onClick={toggleAdminForm}
+                disabled={isCreatingAdmin}
+                className="inline-flex cursor-pointer items-center justify-center rounded-full bg-ink-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-ink-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sand-deep"
+              >
+                {isAdminFormOpen ? "Close" : "Add administrator"}
+              </button>
+              <button
+                type="button"
+                onClick={() => void fetchConsultations(page)}
+                disabled={isLoading}
+                className="inline-flex cursor-pointer items-center justify-center rounded-full border border-border-subtle bg-surface-white px-4 py-2 text-sm font-semibold text-ink-primary transition-colors hover:border-sand-primary disabled:cursor-wait disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sand-deep"
+              >
+                {isLoading ? "Refreshing…" : "Refresh requests"}
+              </button>
+            </div>
           </div>
+
+          {isAdminFormOpen && (
+            <form
+              id="add-admin-form"
+              onSubmit={(event) => void createAdmin(event)}
+              className="mt-6 rounded-2xl border border-border-subtle bg-surface-white p-5 shadow-[0_4px_18px_rgba(26,26,26,0.04)] sm:p-6"
+              noValidate
+            >
+              <div>
+                <h2 className="font-serif text-xl font-bold text-ink-primary">
+                  Add an administrator
+                </h2>
+                <p className="mt-1 text-sm leading-6 text-ink-secondary">
+                  Create a secure admin account for a trusted teammate. Set a
+                  12-character minimum password and share it with them privately.
+                </p>
+              </div>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <label className="block">
+                  <span className="text-sm font-semibold text-ink-primary">Full name</span>
+                  <input
+                    type="text"
+                    autoComplete="name"
+                    required
+                    maxLength={80}
+                    value={adminName}
+                    onChange={(event) => setAdminName(event.target.value)}
+                    className="mt-1.5 w-full rounded-xl border border-border-subtle bg-white px-3.5 py-2.5 text-sm text-ink-primary focus:border-sand-primary focus:outline-none focus:ring-2 focus:ring-sand-primary/25"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-sm font-semibold text-ink-primary">Email</span>
+                  <input
+                    type="email"
+                    autoComplete="email"
+                    required
+                    maxLength={120}
+                    value={adminEmail}
+                    onChange={(event) => setAdminEmail(event.target.value)}
+                    className="mt-1.5 w-full rounded-xl border border-border-subtle bg-white px-3.5 py-2.5 text-sm text-ink-primary focus:border-sand-primary focus:outline-none focus:ring-2 focus:ring-sand-primary/25"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-sm font-semibold text-ink-primary">
+                    Temporary password
+                  </span>
+                  <input
+                    type="password"
+                    autoComplete="new-password"
+                    required
+                    minLength={12}
+                    maxLength={72}
+                    value={adminPassword}
+                    onChange={(event) => setAdminPassword(event.target.value)}
+                    className="mt-1.5 w-full rounded-xl border border-border-subtle bg-white px-3.5 py-2.5 text-sm text-ink-primary focus:border-sand-primary focus:outline-none focus:ring-2 focus:ring-sand-primary/25"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-sm font-semibold text-ink-primary">
+                    Confirm password
+                  </span>
+                  <input
+                    type="password"
+                    autoComplete="new-password"
+                    required
+                    minLength={12}
+                    maxLength={72}
+                    value={adminPasswordConfirmation}
+                    onChange={(event) => setAdminPasswordConfirmation(event.target.value)}
+                    className="mt-1.5 w-full rounded-xl border border-border-subtle bg-white px-3.5 py-2.5 text-sm text-ink-primary focus:border-sand-primary focus:outline-none focus:ring-2 focus:ring-sand-primary/25"
+                  />
+                </label>
+              </div>
+              {adminFeedback && (
+                <p
+                  role={adminFeedback.type === "error" ? "alert" : "status"}
+                  className={`mt-4 rounded-xl border px-4 py-3 text-sm font-medium ${
+                    adminFeedback.type === "success"
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                      : "border-red-200 bg-red-50 text-red-900"
+                  }`}
+                >
+                  {adminFeedback.text}
+                </p>
+              )}
+              <div className="mt-4 flex flex-wrap justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={toggleAdminForm}
+                  disabled={isCreatingAdmin}
+                  className="cursor-pointer rounded-full border border-border-subtle bg-white px-4 py-2 text-sm font-semibold text-ink-primary hover:border-sand-primary disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sand-deep"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isCreatingAdmin}
+                  className="cursor-pointer rounded-full bg-sand-primary px-4 py-2 text-sm font-semibold text-white hover:bg-sand-hover disabled:cursor-wait disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sand-deep"
+                >
+                  {isCreatingAdmin ? "Creating account…" : "Create admin account"}
+                </button>
+              </div>
+            </form>
+          )}
 
           <div className="mt-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div

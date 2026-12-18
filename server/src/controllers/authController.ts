@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import type {
   ApiSuccessResponse,
   AuthResponse,
+  CreateAdminPayload,
   LoginPayload,
   RegisterPayload,
   SessionResponse,
@@ -107,6 +108,64 @@ export const register = asyncHandler(
       message: "Account created successfully.",
       data: {
         user: memUser.toAuthUser(),
+      },
+    });
+  }
+);
+
+export const createAdmin = asyncHandler(
+  async (
+    req: Request<object, unknown, Partial<CreateAdminPayload>>,
+    res: Response<ApiSuccessResponse<AuthResponse>>
+  ): Promise<void> => {
+    const name = typeof req.body.name === "string" ? req.body.name.trim() : "";
+    const email =
+      typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : "";
+    const password = typeof req.body.password === "string" ? req.body.password : "";
+
+    const errors: Record<string, string> = {};
+    if (name.length < 2 || name.length > 80) {
+      errors.name = "Full name must be between 2 and 80 characters.";
+    }
+    if (!isValidEmail(email)) errors.email = "Please enter a valid email address.";
+    if (password.length < 12 || password.length > 72) {
+      errors.password = "Admin password must be between 12 and 72 characters.";
+    }
+
+    if (Object.keys(errors).length > 0) {
+      throw new AppError(
+        Object.values(errors)[0] || "Invalid administrator details.",
+        400,
+        errors
+      );
+    }
+
+    if (!isDatabaseConnected()) {
+      throw new AppError(
+        "Administrator accounts require an available database. Please try again shortly.",
+        503
+      );
+    }
+
+    const existing = await User.findOne({ email });
+    if (existing) {
+      throw new AppError("An account with this email already exists.", 409, {
+        email: "Email is already registered.",
+      });
+    }
+
+    const user = await User.create({
+      name,
+      email,
+      password,
+      role: "admin",
+    });
+
+    res.status(201).json({
+      success: true,
+      message: "Administrator account created successfully.",
+      data: {
+        user: user.toAuthUser(),
       },
     });
   }

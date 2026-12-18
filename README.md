@@ -80,9 +80,10 @@ Set the client build-time variable before building and the server runtime variab
 3. Point `qvisoftt.in` to the Node.js app in hPanel, configure `www` only if you plan to serve it, and enable SSL/HTTPS.
 4. In the app's terminal, from the repository root, set `INITIAL_ADMIN_EMAIL` and `INITIAL_ADMIN_PASSWORD`, then run `npm run seed`. There is no migration system in this repository; Mongoose manages the schemas and the seed command inserts initial catalog data and an admin. Production seed operations preserve existing catalog records and do not replace an existing admin.
 5. Remove the bootstrap password from Hostinger after successful seeding. Sign in at `https://qvisoftt.in/admin/login`.
-6. Verify `https://qvisoftt.in/`, `/about`, `/admin/login`, `/admin`, and `/api/health`. Submit a consultation and confirm it appears in the admin inbox.
+6. To add another administrator, an existing admin opens the inbox and selects **Add administrator**. Set a unique email and a 12–72 character password, then share the sign-in details privately. New admins sign in at `/admin/login`; account creation requires MongoDB to be connected.
+7. Verify `https://qvisoftt.in/`, `/about`, `/admin/login`, `/admin`, and `/api/health`. Submit a consultation and confirm it appears in the admin inbox.
 
-The admin portal is role-protected; public registrations create regular user accounts, not administrators. The contact form stores submissions in MongoDB for the admin inbox; it does not send email notifications.
+The admin portal is role-protected; public registrations create regular user accounts, not administrators. Only a signed-in administrator can create another administrator account. The contact form stores submissions in MongoDB for the admin inbox; it does not send email notifications.
 
 ## Environment and production notes
 

@@ -203,6 +203,7 @@ export function createApp(): express.Application {
   );
   app.use("/api/auth/login", authLimiter);
   app.use("/api/auth/register", registerLimiter);
+  app.use("/api/auth/admins", registerLimiter);
   app.use("/api/auth", authRoutes);
   app.use("/api", contentRoutes);
   app.use("/api/consultations", consultationRoutes);

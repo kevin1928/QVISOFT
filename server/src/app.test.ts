@@ -90,6 +90,98 @@ test("returns a JSON 404 for unknown API routes", async () => {
   assert.match(payload.message, /route not found/i);
 });
 
+test("does not allow administrator creation without an authenticated session", async () => {
+  const response = await fetch(`${apiUrl}/api/auth/admins`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: "New Admin",
+      email: "new-admin@example.com",
+      password: "A-strong-password-123",
+    }),
+  });
+  const payload = (await response.json()) as {
+    success: boolean;
+    message: string;
+  };
+
+  assert.equal(response.status, 401);
+  assert.equal(payload.success, false);
+  assert.match(payload.message, /authentication required/i);
+});
+
+async function signIn(email: string, password: string): Promise<string> {
+  const response = await fetch(`${apiUrl}/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+
+  assert.equal(response.status, 200);
+  const setCookie = response.headers.get("set-cookie");
+  assert.ok(setCookie);
+  return setCookie.split(";")[0];
+}
+
+test("does not allow a regular user to create an administrator", async () => {
+  const cookie = await signIn("user@qvisoft.com", "User@12345");
+  const response = await fetch(`${apiUrl}/api/auth/admins`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Requested-With": "QviSoft-Client",
+      Cookie: cookie,
+    },
+    body: JSON.stringify({
+      name: "New Admin",
+      email: "new-admin@example.com",
+      password: "A-strong-password-123",
+    }),
+  });
+  const payload = (await response.json()) as {
+    success: boolean;
+    message: string;
+  };
+
+  assert.equal(response.status, 403);
+  assert.equal(payload.success, false);
+  assert.match(payload.message, /administrator privileges/i);
+});
+
+test("requires a database before an admin can create another administrator", async () => {
+  const cookie = await signIn("admin@qvisoft.com", "Admin@12345");
+  const invalidPasswordResponse = await fetch(`${apiUrl}/api/auth/admins`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Requested-With": "QviSoft-Client",
+      Cookie: cookie,
+    },
+    body: JSON.stringify({
+      name: "New Admin",
+      email: "new-admin@example.com",
+      password: "shortpass",
+    }),
+  });
+  assert.equal(invalidPasswordResponse.status, 400);
+
+  const response = await fetch(`${apiUrl}/api/auth/admins`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Requested-With": "QviSoft-Client",
+      Cookie: cookie,
+    },
+    body: JSON.stringify({
+      name: "New Admin",
+      email: "new-admin@example.com",
+      password: "A-strong-password-123",
+    }),
+  });
+
+  assert.equal(response.status, 503);
+});
+
 test("returns 503 instead of using volatile storage in production when MongoDB is down", async () => {
   const guardedApp = express();
   guardedApp.use(requireDatabaseForProduction(true, () => false));

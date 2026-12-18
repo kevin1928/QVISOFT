@@ -6,6 +6,7 @@ import type {
   CaseStudyPayload,
   CatalogServiceItem,
   ConsultationRecord,
+  CreateAdminPayload,
   CreateConsultationPayload,
   FaqItem,
   HealthResponse,
@@ -77,6 +78,11 @@ export const api = {
   auth: {
     register: (data: RegisterPayload) =>
       request<AuthResponse>("/auth/register", {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+    createAdmin: (data: CreateAdminPayload) =>
+      request<AuthResponse>("/auth/admins", {
         method: "POST",
         body: JSON.stringify(data),
       }),
