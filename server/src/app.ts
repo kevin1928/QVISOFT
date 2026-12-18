@@ -29,12 +29,45 @@ function resolveClientDistDir(): string | null {
   return null;
 }
 
+function isPrivateLanViteOrigin(origin: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(origin);
+  } catch {
+    return false;
+  }
+
+  if (url.origin !== origin || url.protocol !== "http:" || url.port !== "3000") {
+    return false;
+  }
+
+  const octets = url.hostname.split(".");
+  if (
+    octets.length !== 4 ||
+    !octets.every((octet) => /^(0|[1-9]\d{0,2})$/.test(octet))
+  ) {
+    return false;
+  }
+
+  const [first, second, third, fourth] = octets.map(Number);
+  if ([first, second, third, fourth].some((octet) => octet > 255)) {
+    return false;
+  }
+
+  return (
+    first === 10 ||
+    (first === 172 && second >= 16 && second <= 31) ||
+    (first === 192 && second === 168)
+  );
+}
+
 function isOriginAllowed(origin: string, allowedOrigins: string[]): boolean {
   if (allowedOrigins.includes(origin)) return true;
   if (!env.isProd) {
     return (
       origin.startsWith("http://localhost:") ||
-      origin.startsWith("http://127.0.0.1:")
+      origin.startsWith("http://127.0.0.1:") ||
+      isPrivateLanViteOrigin(origin)
     );
   }
   return false;
