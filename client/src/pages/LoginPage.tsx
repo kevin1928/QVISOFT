@@ -1,6 +1,5 @@
-import { useState, type FormEvent } from "react";
-import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
-import Layout from "../components/Layout";
+import { useEffect, useState, type FormEvent } from "react";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { ApiClientError } from "../lib/api";
 
@@ -12,7 +11,7 @@ interface LocationState {
 }
 
 export default function LoginPage() {
-  const { isAuthenticated, isLoading, login } = useAuth();
+  const { user, isLoading, login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -26,7 +25,30 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  if (!isLoading && isAuthenticated) {
+  useEffect(() => {
+    document.title = "Admin Sign In | QviSoft Technical Services";
+    document
+      .querySelector<HTMLMetaElement>('meta[name="description"]')
+      ?.setAttribute(
+        "content",
+        "Secure sign in to the QviSoft Technical Services client request inbox."
+      );
+  }, []);
+
+  if (isLoading) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-surface-alabaster px-4">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <div className="h-9 w-9 animate-spin rounded-full border-3 border-sand-primary border-t-transparent" />
+          <p className="text-sm font-medium text-ink-secondary">
+            Checking your session…
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  if (user?.role === "admin") {
     return <Navigate to={redirectTo} replace />;
   }
 
@@ -35,23 +57,32 @@ export default function LoginPage() {
     setError(null);
 
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
-      setError("Please enter a valid email address.");
+      setError("Enter a valid email address.");
       return;
     }
     if (!password) {
-      setError("Please enter your password.");
+      setError("Enter your password.");
       return;
     }
 
     setIsSubmitting(true);
     try {
-      await login({ email: email.trim(), password });
+      const authenticatedUser = await login({
+        email: email.trim(),
+        password,
+      });
+
+      if (authenticatedUser.role !== "admin") {
+        setError("This account does not have administrator access.");
+        return;
+      }
+
       navigate(redirectTo, { replace: true });
-    } catch (err) {
+    } catch (loginError) {
       setError(
-        err instanceof ApiClientError
-          ? err.message
-          : "Unable to sign in right now. Please try again."
+        loginError instanceof ApiClientError
+          ? loginError.message
+          : "Unable to sign in. Check your connection and try again."
       );
     } finally {
       setIsSubmitting(false);
@@ -59,129 +90,96 @@ export default function LoginPage() {
   };
 
   return (
-    <Layout
-      title="Admin Portal Sign In | QviSoft Technical Services"
-      description="Sign in to the QviSoft Technical Services admin portal to manage consultation requests and portfolio case studies."
-    >
-      <section className="bg-gradient-to-b from-surface-sand-tint to-surface-alabaster py-14 sm:py-20">
-        <div className="mx-auto max-w-md px-4 sm:px-6">
-          <div className="rounded-2xl border border-border-subtle bg-surface-white p-6 shadow-[0_10px_30px_rgba(26,26,26,0.07)] sm:p-8">
-            <div className="text-center">
-              <p className="font-sans text-xs font-semibold uppercase tracking-[0.18em] text-sand-deep">
-                QviSoft Admin Portal
-              </p>
-              <h1 className="mt-2 font-serif text-3xl font-bold text-ink-primary">
-                Welcome Back
-              </h1>
-              <p className="mt-2 text-sm text-ink-secondary">
-                Sign in to manage your consultation requests and project scope.
-              </p>
-            </div>
-
-            <form
-              onSubmit={(e) => void handleSubmit(e)}
-              className="mt-6 space-y-4"
-              noValidate
-            >
-              <div>
-                <label
-                  htmlFor="login-email"
-                  className="block text-sm font-semibold text-ink-primary"
-                >
-                  Email Address
-                </label>
-                <input
-                  id="login-email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@yourcompany.in"
-                  className="mt-1.5 w-full rounded-lg border border-border-subtle bg-white px-3.5 py-2.5 text-sm text-ink-primary placeholder:text-ink-secondary/60 focus:border-sand-primary focus:outline-2 focus:outline-sand-primary/30"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="login-password"
-                  className="block text-sm font-semibold text-ink-primary"
-                >
-                  Password
-                </label>
-                <input
-                  id="login-password"
-                  type="password"
-                  required
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="mt-1.5 w-full rounded-lg border border-border-subtle bg-white px-3.5 py-2.5 text-sm text-ink-primary placeholder:text-ink-secondary/60 focus:border-sand-primary focus:outline-2 focus:outline-sand-primary/30"
-                />
-              </div>
-
-              {error && (
-                <div
-                  role="alert"
-                  className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-900"
-                >
-                  {error}
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="inline-flex min-h-[46px] w-full cursor-pointer items-center justify-center rounded-full bg-sand-primary px-6 py-3 font-sans text-sm font-semibold text-white shadow-sm transition-colors hover:bg-sand-hover disabled:cursor-not-allowed disabled:opacity-65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-primary"
-              >
-                {isSubmitting ? "Signing In..." : "Sign In"}
-              </button>
-            </form>
-
-            {/* Demo Credentials Quick-Fill (development only) */}
-            {import.meta.env.DEV && (
-              <div className="mt-6 rounded-xl border border-border-subtle bg-surface-sand-tint/70 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wider text-sand-deep">
-                  Seeded Demo Accounts
-                </p>
-                <div className="mt-2.5 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEmail("user@qvisoft.com");
-                      setPassword("User@12345");
-                    }}
-                    className="cursor-pointer rounded-full border border-border-subtle bg-white px-3 py-1 text-xs font-semibold text-ink-primary transition-colors hover:border-sand-primary hover:text-sand-deep"
-                  >
-                    Fill Client User
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEmail("admin@qvisoft.com");
-                      setPassword("Admin@12345");
-                    }}
-                    className="cursor-pointer rounded-full border border-border-subtle bg-white px-3 py-1 text-xs font-semibold text-ink-primary transition-colors hover:border-sand-primary hover:text-sand-deep"
-                  >
-                    Fill Admin User
-                  </button>
-                </div>
-              </div>
-            )}
-
-            <p className="mt-6 text-center text-sm text-ink-secondary">
-              Need an account?{" "}
-              <Link
-                to="/admin/register"
-                className="font-semibold text-sand-deep hover:underline"
-              >
-                Create an account
-              </Link>
-            </p>
-          </div>
+    <main className="flex min-h-screen items-center justify-center bg-surface-alabaster px-4 py-10">
+      <section
+        aria-labelledby="admin-login-title"
+        className="w-full max-w-md rounded-2xl border border-border-subtle bg-surface-white p-7 shadow-[0_10px_30px_rgba(26,26,26,0.07)] sm:p-9"
+      >
+        <div className="text-center">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-sand-deep">
+            QviSoft Technical Services
+          </p>
+          <h1
+            id="admin-login-title"
+            className="mt-3 font-serif text-3xl font-bold text-ink-primary"
+          >
+            Admin sign in
+          </h1>
+          <p className="mt-2 text-sm leading-6 text-ink-secondary">
+            Sign in to review client form submissions and follow up with clients.
+          </p>
         </div>
+
+        {user && (
+          <p
+            role="status"
+            className="mt-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+          >
+            Your current account is not an administrator. Sign in with an admin
+            account to view client requests.
+          </p>
+        )}
+
+        <form
+          onSubmit={(event) => void handleSubmit(event)}
+          className="mt-7 space-y-5"
+          noValidate
+        >
+          <div>
+            <label
+              htmlFor="admin-email"
+              className="block text-sm font-semibold text-ink-primary"
+            >
+              Administrator email
+            </label>
+            <input
+              id="admin-email"
+              type="email"
+              autoComplete="username"
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              className="mt-2 min-h-11 w-full rounded-xl border border-border-subtle bg-white px-3.5 py-2.5 text-sm text-ink-primary focus:border-sand-primary focus:outline-none focus:ring-2 focus:ring-sand-primary/25"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="admin-password"
+              className="block text-sm font-semibold text-ink-primary"
+            >
+              Password
+            </label>
+            <input
+              id="admin-password"
+              type="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              className="mt-2 min-h-11 w-full rounded-xl border border-border-subtle bg-white px-3.5 py-2.5 text-sm text-ink-primary focus:border-sand-primary focus:outline-none focus:ring-2 focus:ring-sand-primary/25"
+            />
+          </div>
+
+          {error && (
+            <p
+              role="alert"
+              className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-900"
+            >
+              {error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-full bg-sand-primary px-6 py-2.5 text-sm font-bold text-white transition-colors hover:bg-sand-hover disabled:cursor-wait disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sand-deep"
+          >
+            {isSubmitting ? "Signing in…" : "Sign in"}
+          </button>
+        </form>
+
       </section>
-    </Layout>
+    </main>
   );
 }

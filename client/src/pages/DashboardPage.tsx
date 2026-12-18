@@ -1,24 +1,9 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import type {
-  CaseStudy,
-  CaseStudyPayload,
-  ConsultationRecord,
-  ConsultationStatus,
-  HealthResponse,
-} from "@shared/types";
-import Layout from "../components/Layout";
-import PageHeader from "../components/PageHeader";
-import ConsultationForm from "../components/ConsultationForm";
-import { FULL_SERVICE_CATALOG } from "../data/siteContent";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { ConsultationRecord, ConsultationStatus } from "@shared/types";
 import { useAuth } from "../context/AuthContext";
 import { ApiClientError, api } from "../lib/api";
 
-const STATUS_BADGES: Record<ConsultationStatus, string> = {
-  new: "bg-sky-50 text-sky-900 border-sky-200",
-  "in-review": "bg-amber-50 text-amber-900 border-amber-200",
-  scheduled: "bg-emerald-50 text-emerald-900 border-emerald-200",
-  archived: "bg-stone-100 text-stone-700 border-stone-200",
-};
+const PAGE_SIZE = 25;
 
 const STATUS_FILTERS: Array<"all" | ConsultationStatus> = [
   "all",
@@ -28,745 +13,524 @@ const STATUS_FILTERS: Array<"all" | ConsultationStatus> = [
   "archived",
 ];
 
-const EMPTY_CASE_STUDY: CaseStudyPayload = {
-  category: "",
-  client: "",
-  title: "",
-  challenge: "",
-  solution: "",
-  outcome: "",
-  image: "",
+const STATUS_LABELS: Record<"all" | ConsultationStatus, string> = {
+  all: "All requests",
+  new: "New",
+  "in-review": "In review",
+  scheduled: "Scheduled",
+  archived: "Archived",
 };
+
+const STATUS_BADGES: Record<ConsultationStatus, string> = {
+  new: "border-sky-200 bg-sky-50 text-sky-900",
+  "in-review": "border-amber-200 bg-amber-50 text-amber-900",
+  scheduled: "border-emerald-200 bg-emerald-50 text-emerald-900",
+  archived: "border-stone-200 bg-stone-100 text-stone-700",
+};
+
+function formatSubmittedDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Date unavailable";
+
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+}
+
+function getEmailHref(record: ConsultationRecord): string {
+  const subject = encodeURIComponent(
+    `Following up on your QviSoft ${record.service} request`
+  );
+  const body = encodeURIComponent(
+    `Hello ${record.name},\n\nThank you for contacting QviSoft Technical Services about ${record.service}. I’m following up on your request.\n\n`
+  );
+
+  return `mailto:${record.email}?subject=${subject}&body=${body}`;
+}
 
 export default function DashboardPage() {
   const { user, logout } = useAuth();
-  const isAdmin = user?.role === "admin";
-
-  const [health, setHealth] = useState<HealthResponse | null>(null);
   const [consultations, setConsultations] = useState<ConsultationRecord[]>([]);
-  const [statusFilter, setStatusFilter] = useState<"all" | ConsultationStatus>("all");
-  const [isLoadingList, setIsLoadingList] = useState(true);
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | ConsultationStatus
+  >("all");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [hasNextPage, setHasNextPage] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
-  const [showCreateForm, setShowCreateForm] = useState(false);
-
-  // Edit consultation state
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editService, setEditService] = useState("");
-  const [editCompany, setEditCompany] = useState("");
-  const [editMessage, setEditMessage] = useState("");
-  const [editStatus, setEditStatus] = useState<ConsultationStatus>("new");
-  const [editNotes, setEditNotes] = useState("");
-  const [actionMsg, setActionMsg] = useState<{
+  const [notice, setNotice] = useState<{
     type: "success" | "error";
     text: string;
   } | null>(null);
-  const [savingId, setSavingId] = useState<string | null>(null);
-
-  // Admin case studies CRUD state
-  const [caseStudies, setCaseStudies] = useState<CaseStudy[]>([]);
-  const [loadingStudies, setLoadingStudies] = useState(false);
-  const [showStudyForm, setShowStudyForm] = useState(false);
-  const [editingStudyId, setEditingStudyId] = useState<string | null>(null);
-  const [studyForm, setStudyForm] = useState<CaseStudyPayload>(EMPTY_CASE_STUDY);
-  const [savingStudy, setSavingStudy] = useState(false);
-
-  const fetchConsultations = useCallback(async () => {
-    setIsLoadingList(true);
-    setListError(null);
-    try {
-      const res = await api.consultations.list(statusFilter);
-      setConsultations(res.data);
-    } catch (err) {
-      setListError(
-        err instanceof ApiClientError
-          ? err.message
-          : "Failed to load consultation requests."
-      );
-    } finally {
-      setIsLoadingList(false);
-    }
-  }, [statusFilter]);
-
-  const fetchCaseStudies = useCallback(async () => {
-    if (!isAdmin) return;
-    setLoadingStudies(true);
-    try {
-      const res = await api.content.getCaseStudies();
-      setCaseStudies(res.data);
-    } catch {
-      // ignore silently here; main section handles errors
-    } finally {
-      setLoadingStudies(false);
-    }
-  }, [isAdmin]);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editStatus, setEditStatus] = useState<ConsultationStatus>("new");
+  const [editNotes, setEditNotes] = useState("");
 
   useEffect(() => {
-    void fetchConsultations();
-  }, [fetchConsultations]);
-
-  useEffect(() => {
-    void fetchCaseStudies();
-  }, [fetchCaseStudies]);
-
-  useEffect(() => {
-    api.health()
-      .then((res) => setHealth(res.data))
-      .catch(() => setHealth(null));
+    document.title = "Client Requests | QviSoft Technical Services";
   }, []);
 
-  const startEditing = (record: ConsultationRecord) => {
+  const fetchConsultations = useCallback(
+    async (targetPage = 1) => {
+      setIsLoading(true);
+      setListError(null);
+      setNotice(null);
+
+      try {
+        const response = await api.consultations.list(
+          statusFilter,
+          targetPage,
+          PAGE_SIZE
+        );
+
+        if (targetPage > 1 && response.data.length === 0) {
+          setHasNextPage(false);
+          setNotice({ type: "success", text: "You’ve reached the end of the requests." });
+          return;
+        }
+
+        setConsultations(response.data);
+        setPage(targetPage);
+        setHasNextPage(response.data.length === PAGE_SIZE);
+      } catch (error) {
+        setListError(
+          error instanceof ApiClientError
+            ? error.message
+            : "Could not load client requests. Please try again."
+        );
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [statusFilter]
+  );
+
+  useEffect(() => {
+    void fetchConsultations(1);
+  }, [fetchConsultations]);
+
+  const visibleConsultations = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return consultations;
+
+    return consultations.filter((record) =>
+      [
+        record.name,
+        record.email,
+        record.company,
+        record.service,
+        record.message,
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(query)
+    );
+  }, [consultations, search]);
+
+  const startManaging = (record: ConsultationRecord) => {
     setEditingId(record._id);
-    setEditService(record.service);
-    setEditCompany(record.company);
-    setEditMessage(record.message);
     setEditStatus(record.status);
     setEditNotes(record.notes || "");
-    setActionMsg(null);
+    setNotice(null);
   };
 
-  const handleSaveEdit = async (id: string) => {
-    setSavingId(id);
-    setActionMsg(null);
+  const saveFollowUp = async (record: ConsultationRecord) => {
+    setIsSaving(true);
+    setNotice(null);
+
     try {
-      const res = await api.consultations.update(id, {
-        service: editService,
-        company: editCompany,
-        message: editMessage,
-        ...(isAdmin ? { status: editStatus, notes: editNotes } : {}),
+      const response = await api.consultations.update(record._id, {
+        status: editStatus,
+        notes: editNotes,
       });
-      setConsultations((prev) => {
-        const updated = prev.map((item) => (item._id === id ? res.data : item));
-        if (statusFilter !== "all") {
-          return updated.filter((item) => item.status === statusFilter);
-        }
-        return updated;
+
+      setConsultations((current) => {
+        const updated = current.map((item) =>
+          item._id === record._id ? response.data : item
+        );
+        return statusFilter === "all"
+          ? updated
+          : updated.filter((item) => item.status === statusFilter);
       });
       setEditingId(null);
-      setActionMsg({ type: "success", text: "Consultation request updated." });
-    } catch (err) {
-      setActionMsg({
+      setNotice({ type: "success", text: "Follow-up details saved." });
+    } catch (error) {
+      setNotice({
         type: "error",
         text:
-          err instanceof ApiClientError
-            ? err.message
-            : "Failed to update consultation.",
+          error instanceof ApiClientError
+            ? error.message
+            : "Could not save follow-up details. Please try again.",
       });
     } finally {
-      setSavingId(null);
-    }
-  };
-
-  const handleDeleteConsultation = async (id: string) => {
-    setSavingId(id);
-    setActionMsg(null);
-    try {
-      await api.consultations.remove(id);
-      setConsultations((prev) => prev.filter((item) => item._id !== id));
-      setActionMsg({ type: "success", text: "Consultation request deleted." });
-    } catch (err) {
-      setActionMsg({
-        type: "error",
-        text:
-          err instanceof ApiClientError
-            ? err.message
-            : "Failed to delete consultation.",
-      });
-    } finally {
-      setSavingId(null);
-    }
-  };
-
-  const handleSaveCaseStudy = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setSavingStudy(true);
-    setActionMsg(null);
-    try {
-      if (editingStudyId) {
-        const res = await api.content.updateCaseStudy(editingStudyId, studyForm);
-        setCaseStudies((prev) =>
-          prev.map((s) => (s._id === editingStudyId ? res.data : s))
-        );
-        setActionMsg({ type: "success", text: "Case study updated." });
-      } else {
-        const res = await api.content.createCaseStudy(studyForm);
-        setCaseStudies((prev) => [...prev, res.data]);
-        setActionMsg({ type: "success", text: "New case study published." });
-      }
-      setStudyForm(EMPTY_CASE_STUDY);
-      setEditingStudyId(null);
-      setShowStudyForm(false);
-    } catch (err) {
-      setActionMsg({
-        type: "error",
-        text:
-          err instanceof ApiClientError
-            ? err.message
-            : "Failed to save case study.",
-      });
-    } finally {
-      setSavingStudy(false);
-    }
-  };
-
-  const handleDeleteCaseStudy = async (id: string) => {
-    setActionMsg(null);
-    try {
-      await api.content.deleteCaseStudy(id);
-      setCaseStudies((prev) => prev.filter((s) => s._id !== id));
-      setActionMsg({ type: "success", text: "Case study removed." });
-    } catch (err) {
-      setActionMsg({
-        type: "error",
-        text:
-          err instanceof ApiClientError
-            ? err.message
-            : "Failed to delete case study.",
-      });
+      setIsSaving(false);
     }
   };
 
   return (
-    <Layout
-      title="Client Portal & Dashboard | QviSoft Technical Services"
-      description="Manage your QviSoft consultation requests, track engineering reviews, and oversee project inquiries."
-    >
-      <PageHeader
-        eyebrow={isAdmin ? "Admin Workspace" : "Portal Workspace"}
-        currentLabel="Admin Portal"
-        title={`Welcome, ${user?.name || "Partner"}`}
-        subtitle={
-          isAdmin
-            ? "Review incoming client consultations, update engagement statuses, and publish portfolio case studies."
-            : "Submit new technical consultation requests, update project details, and track architecture review status."
-        }
-      />
+    <div className="min-h-screen bg-surface-alabaster">
+      <a
+        href="#requests"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-ink-primary focus:px-4 focus:py-2 focus:font-semibold focus:text-white"
+      >
+        Skip to client requests
+      </a>
 
-      <section className="bg-surface-alabaster py-12 sm:py-16">
-        <div className="mx-auto max-w-7xl space-y-10 px-4 sm:px-6 lg:px-8">
-          {/* Account & System Overview */}
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-            <div className="rounded-xl border border-border-subtle bg-surface-white p-5 shadow-[0_4px_18px_rgba(26,26,26,0.04)]">
-              <p className="text-xs font-semibold uppercase tracking-wider text-sand-deep">
-                Signed-In Account
-              </p>
-              <p className="mt-1.5 font-sans text-lg font-bold text-ink-primary">
-                {user?.name}
-              </p>
-              <p className="text-sm text-ink-secondary">{user?.email}</p>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <span className="inline-flex rounded-full bg-sand-light/35 px-3 py-0.5 text-xs font-semibold uppercase text-sand-deep">
-                  Role: {user?.role}
-                </span>
-                {user?.company && (
-                  <span className="inline-flex rounded-full bg-surface-sand-tint px-3 py-0.5 text-xs font-medium text-ink-secondary">
-                    {user.company}
-                  </span>
-                )}
-                <button
-                  type="button"
-                  onClick={() => void logout()}
-                  className="ml-auto cursor-pointer rounded-full border border-border-subtle bg-white px-3 py-0.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-ink-primary hover:text-ink-primary"
-                >
-                  Sign Out
-                </button>
-              </div>
+      <header className="border-b border-border-subtle bg-surface-white">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between gap-5">
+            <div className="leading-tight">
+              <span className="block font-serif text-xl font-bold text-ink-primary">
+                QviSoft
+              </span>
+              <span className="block text-xs text-ink-secondary">
+                Technical Services
+              </span>
             </div>
-
-            <div className="rounded-xl border border-border-subtle bg-surface-white p-5 shadow-[0_4px_18px_rgba(26,26,26,0.04)]">
-              <p className="text-xs font-semibold uppercase tracking-wider text-sand-deep">
-                Active Requests
-              </p>
-              <p className="mt-1.5 font-serif text-3xl font-bold text-ink-primary">
-                {consultations.length}
-              </p>
-              <p className="mt-1 text-sm text-ink-secondary">
-                {isAdmin
-                  ? "Total inquiries across all clients"
-                  : "Consultations linked to your account"}
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-border-subtle bg-surface-white p-5 shadow-[0_4px_18px_rgba(26,26,26,0.04)]">
-              <p className="text-xs font-semibold uppercase tracking-wider text-sand-deep">
-                API &amp; MongoDB Status
-              </p>
-              <div className="mt-2 flex items-center gap-2">
-                <span
-                  className={`h-2.5 w-2.5 rounded-full ${
-                    health?.status === "ok" ? "bg-emerald-500" : "bg-amber-500"
-                  }`}
-                />
-                <p className="font-sans text-base font-bold text-ink-primary">
-                  {health?.status === "ok"
-                    ? "Connected & Healthy"
-                    : "Checking connection..."}
-                </p>
-              </div>
-              <p className="mt-1 text-xs text-ink-secondary">
-                Database: {health?.database.state || "connecting"}
-              </p>
-            </div>
+            <span className="rounded-full bg-surface-sand-tint px-3 py-1 text-xs font-semibold text-sand-deep">
+              Admin inbox
+            </span>
           </div>
 
-          {actionMsg && (
-            <div
-              role="status"
-              className={`rounded-xl border px-4 py-3 text-sm font-medium ${
-                actionMsg.type === "success"
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-                  : "border-red-200 bg-red-50 text-red-900"
-              }`}
+          <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
+            <div className="text-sm sm:text-right">
+              <p className="font-semibold text-ink-primary">
+                {user?.name || "Administrator"}
+              </p>
+              <p className="text-xs text-ink-secondary">{user?.email}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void logout()}
+              className="cursor-pointer rounded-full border border-border-subtle bg-white px-4 py-2 text-sm font-semibold text-ink-primary transition-colors hover:border-sand-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sand-deep"
             >
-              {actionMsg.text}
-            </div>
-          )}
+              Sign out
+            </button>
+          </div>
+        </div>
+      </header>
 
-          {/* Consultations CRUD Section */}
-          <div className="rounded-2xl border border-border-subtle bg-surface-white p-6 shadow-[0_6px_22px_rgba(26,26,26,0.05)] sm:p-8">
-            <div className="flex flex-col gap-4 border-b border-border-subtle pb-5 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h2 className="font-serif text-2xl font-bold text-ink-primary">
-                  Consultation Requests
-                </h2>
-                <p className="mt-1 text-sm text-ink-secondary">
-                  Create, edit, filter, or withdraw technical consultation requests.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowCreateForm((prev) => !prev)}
-                className="inline-flex cursor-pointer items-center justify-center rounded-full bg-sand-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-sand-hover"
+      <main id="requests" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+        <section aria-labelledby="inbox-title">
+          <div className="flex flex-col gap-4 border-b border-border-subtle pb-6 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-sand-deep">
+                Client follow-up
+              </p>
+              <h1
+                id="inbox-title"
+                className="mt-2 font-serif text-3xl font-bold text-ink-primary sm:text-4xl"
               >
-                {showCreateForm ? "Hide Form" : "+ New Consultation Request"}
-              </button>
+                Client requests
+              </h1>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-secondary">
+                Review the information clients submitted, contact them by email,
+                and keep private notes on your follow-up.
+              </p>
             </div>
+            <button
+              type="button"
+              onClick={() => void fetchConsultations(page)}
+              disabled={isLoading}
+              className="inline-flex cursor-pointer items-center justify-center rounded-full border border-border-subtle bg-surface-white px-4 py-2 text-sm font-semibold text-ink-primary transition-colors hover:border-sand-primary disabled:cursor-wait disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sand-deep"
+            >
+              {isLoading ? "Refreshing…" : "Refresh requests"}
+            </button>
+          </div>
 
-            {showCreateForm && (
-              <div className="mt-6 rounded-xl border border-border-subtle bg-surface-alabaster p-5 sm:p-6">
-                <h3 className="mb-4 font-sans text-lg font-bold text-ink-primary">
-                  Submit New Consultation
-                </h3>
-                <ConsultationForm
-                  formId="dashboard-consultation-form"
-                  submitLabel="Save Consultation Request"
-                  onSubmitted={(created) => {
-                    setConsultations((prev) => [created, ...prev]);
-                    setShowCreateForm(false);
-                    setActionMsg({
-                      type: "success",
-                      text: "New consultation request created and saved to MongoDB.",
-                    });
-                  }}
-                />
-              </div>
-            )}
-
-            {/* Status Filter Tabs */}
-            <div className="mt-6 flex flex-wrap gap-2">
+          <div className="mt-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div
+              aria-label="Filter requests by status"
+              className="flex flex-wrap gap-2"
+            >
               {STATUS_FILTERS.map((status) => (
                 <button
                   key={status}
                   type="button"
-                  onClick={() => setStatusFilter(status)}
-                  className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold capitalize transition-colors ${
+                  aria-pressed={statusFilter === status}
+                  onClick={() => {
+                    setStatusFilter(status);
+                    setPage(1);
+                    setEditingId(null);
+                  }}
+                  className={`cursor-pointer rounded-full px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sand-deep ${
                     statusFilter === status
                       ? "bg-ink-primary text-white"
-                      : "border border-border-subtle bg-surface-alabaster text-ink-primary hover:border-sand-primary"
+                      : "border border-border-subtle bg-surface-white text-ink-secondary hover:border-sand-primary hover:text-ink-primary"
                   }`}
                 >
-                  {status.replace("-", " ")}
+                  {STATUS_LABELS[status]}
                 </button>
               ))}
             </div>
 
-            {listError && (
-              <div className="mt-6 flex items-center justify-between gap-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
-                <span>{listError}</span>
-                <button
-                  type="button"
-                  onClick={() => void fetchConsultations()}
-                  className="cursor-pointer rounded-full bg-white px-3 py-1 text-xs font-semibold text-red-900 shadow-xs"
-                >
-                  Retry
-                </button>
-              </div>
-            )}
-
-            {isLoadingList ? (
-              <div className="mt-6 space-y-4">
-                {Array.from({ length: 3 }).map((_, idx) => (
-                  <div
-                    key={idx}
-                    className="h-28 animate-pulse rounded-xl border border-border-subtle bg-surface-alabaster"
-                  />
-                ))}
-              </div>
-            ) : consultations.length === 0 ? (
-              <div className="mt-6 rounded-xl border border-dashed border-border-subtle bg-surface-alabaster p-10 text-center">
-                <p className="font-sans text-base font-semibold text-ink-primary">
-                  No consultation requests found
-                </p>
-                <p className="mt-1 text-sm text-ink-secondary">
-                  Click &ldquo;+ New Consultation Request&rdquo; above to start a project inquiry.
-                </p>
-              </div>
-            ) : (
-              <div className="mt-6 space-y-4">
-                {consultations.map((item) => {
-                  const isEditing = editingId === item._id;
-                  const isBusy = savingId === item._id;
-
-                  return (
-                    <article
-                      key={item._id}
-                      className="rounded-xl border border-border-subtle bg-surface-alabaster/70 p-5 transition-colors"
-                    >
-                      {isEditing ? (
-                        <div className="space-y-4">
-                          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                            <div>
-                              <label className="block text-xs font-semibold uppercase text-ink-secondary">
-                                Service
-                              </label>
-                              <select
-                                value={editService}
-                                onChange={(e) => setEditService(e.target.value)}
-                                className="mt-1 w-full rounded-lg border border-border-subtle bg-white px-3 py-2 text-sm text-ink-primary"
-                              >
-                                <option value="General IT Consultation">
-                                  General IT Consultation
-                                </option>
-                                {FULL_SERVICE_CATALOG.map((s) => (
-                                  <option key={s.id} value={s.title}>
-                                    {s.title}
-                                  </option>
-                                ))}
-                                <option value="Government / GeM Tender Inquiry">
-                                  Government / GeM Tender Inquiry
-                                </option>
-                              </select>
-                            </div>
-                            <div>
-                              <label className="block text-xs font-semibold uppercase text-ink-secondary">
-                                Company
-                              </label>
-                              <input
-                                type="text"
-                                value={editCompany}
-                                onChange={(e) => setEditCompany(e.target.value)}
-                                className="mt-1 w-full rounded-lg border border-border-subtle bg-white px-3 py-2 text-sm text-ink-primary"
-                              />
-                            </div>
-                          </div>
-
-                          <div>
-                            <label className="block text-xs font-semibold uppercase text-ink-secondary">
-                              Project Details
-                            </label>
-                            <textarea
-                              rows={3}
-                              value={editMessage}
-                              onChange={(e) => setEditMessage(e.target.value)}
-                              className="mt-1 w-full rounded-lg border border-border-subtle bg-white px-3 py-2 text-sm text-ink-primary"
-                            />
-                          </div>
-
-                          {isAdmin && (
-                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                              <div>
-                                <label className="block text-xs font-semibold uppercase text-ink-secondary">
-                                  Status (Admin)
-                                </label>
-                                <select
-                                  value={editStatus}
-                                  onChange={(e) =>
-                                    setEditStatus(e.target.value as ConsultationStatus)
-                                  }
-                                  className="mt-1 w-full rounded-lg border border-border-subtle bg-white px-3 py-2 text-sm text-ink-primary"
-                                >
-                                  <option value="new">New</option>
-                                  <option value="in-review">In Review</option>
-                                  <option value="scheduled">Scheduled</option>
-                                  <option value="archived">Archived</option>
-                                </select>
-                              </div>
-                              <div>
-                                <label className="block text-xs font-semibold uppercase text-ink-secondary">
-                                  Architect Notes (Admin)
-                                </label>
-                                <input
-                                  type="text"
-                                  value={editNotes}
-                                  onChange={(e) => setEditNotes(e.target.value)}
-                                  placeholder="Internal review notes..."
-                                  className="mt-1 w-full rounded-lg border border-border-subtle bg-white px-3 py-2 text-sm text-ink-primary"
-                                />
-                              </div>
-                            </div>
-                          )}
-
-                          <div className="flex flex-wrap gap-2">
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() => void handleSaveEdit(item._id)}
-                              className="cursor-pointer rounded-full bg-sand-primary px-4 py-1.5 text-xs font-semibold text-white hover:bg-sand-hover disabled:opacity-60"
-                            >
-                              {isBusy ? "Saving..." : "Save Changes"}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setEditingId(null)}
-                              className="cursor-pointer rounded-full border border-border-subtle bg-white px-4 py-1.5 text-xs font-semibold text-ink-primary hover:bg-surface-sand-tint"
-                            >
-                              Cancel
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-                          <div className="space-y-1.5">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span
-                                className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize ${
-                                  STATUS_BADGES[item.status]
-                                }`}
-                              >
-                                {item.status.replace("-", " ")}
-                              </span>
-                              <span className="font-sans text-sm font-bold text-ink-primary">
-                                {item.service}
-                              </span>
-                              {item.company && (
-                                <span className="text-xs font-medium text-ink-secondary">
-                                  &bull; {item.company}
-                                </span>
-                              )}
-                            </div>
-
-                            <p className="text-sm leading-relaxed text-ink-primary">
-                              {item.message}
-                            </p>
-
-                            {item.notes && (
-                              <p className="rounded-lg bg-surface-sand-tint px-3 py-1.5 text-xs font-medium text-sand-deep">
-                                Architect Note: {item.notes}
-                              </p>
-                            )}
-
-                            <p className="text-xs text-ink-secondary">
-                              Submitted by <span className="font-semibold">{item.name}</span> ({item.email}) on{" "}
-                              {new Date(item.createdAt).toLocaleDateString()}
-                            </p>
-                          </div>
-
-                          <div className="flex shrink-0 items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => startEditing(item)}
-                              className="cursor-pointer rounded-full border border-border-subtle bg-white px-3.5 py-1.5 text-xs font-semibold text-ink-primary transition-colors hover:border-sand-primary hover:text-sand-deep"
-                            >
-                              Edit
-                            </button>
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() => void handleDeleteConsultation(item._id)}
-                              className="cursor-pointer rounded-full border border-red-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-red-700 transition-colors hover:bg-red-50 disabled:opacity-60"
-                            >
-                              Delete
-                            </button>
-                          </div>
-                        </div>
-                      )}
-                    </article>
-                  );
-                })}
-              </div>
-            )}
+            <label className="block w-full lg:max-w-sm">
+              <span className="sr-only">Search client requests</span>
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search name, email, service, or message"
+                className="w-full rounded-xl border border-border-subtle bg-surface-white px-4 py-2.5 text-sm text-ink-primary placeholder:text-ink-secondary/70 focus:border-sand-primary focus:outline-none focus:ring-2 focus:ring-sand-primary/25"
+              />
+            </label>
           </div>
 
-          {/* Admin Portfolio Case Studies CRUD */}
-          {isAdmin && (
-            <div className="rounded-2xl border border-border-subtle bg-surface-white p-6 shadow-[0_6px_22px_rgba(26,26,26,0.05)] sm:p-8">
-              <div className="flex flex-col gap-4 border-b border-border-subtle pb-5 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <h2 className="font-serif text-2xl font-bold text-ink-primary">
-                    Portfolio Case Studies (Admin)
-                  </h2>
-                  <p className="mt-1 text-sm text-ink-secondary">
-                    Add, update, or remove case studies displayed on the public Portfolio page.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingStudyId(null);
-                    setStudyForm(EMPTY_CASE_STUDY);
-                    setShowStudyForm((prev) => !prev);
-                  }}
-                  className="inline-flex cursor-pointer items-center justify-center rounded-full bg-ink-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#2E2924]"
-                >
-                  {showStudyForm ? "Close Editor" : "+ Add Case Study"}
-                </button>
-              </div>
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-sm text-ink-secondary">
+            <p aria-live="polite">
+              {isLoading
+                ? "Loading requests…"
+                : `Showing ${visibleConsultations.length} of ${consultations.length} requests on page ${page}`}
+            </p>
+            <p>Newest submissions appear first.</p>
+          </div>
 
-              {showStudyForm && (
-                <form
-                  onSubmit={(e) => void handleSaveCaseStudy(e)}
-                  className="mt-6 space-y-4 rounded-xl border border-border-subtle bg-surface-alabaster p-5"
-                >
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <input
-                      type="text"
-                      required
-                      placeholder="Category (e.g. Cloud Solutions)"
-                      value={studyForm.category}
-                      onChange={(e) =>
-                        setStudyForm((p) => ({ ...p, category: e.target.value }))
-                      }
-                      className="rounded-lg border border-border-subtle bg-white px-3 py-2 text-sm"
-                    />
-                    <input
-                      type="text"
-                      required
-                      placeholder="Client (e.g. Regional Bank)"
-                      value={studyForm.client}
-                      onChange={(e) =>
-                        setStudyForm((p) => ({ ...p, client: e.target.value }))
-                      }
-                      className="rounded-lg border border-border-subtle bg-white px-3 py-2 text-sm"
-                    />
-                    <input
-                      type="text"
-                      required
-                      placeholder="Outcome (e.g. 99.99% uptime)"
-                      value={studyForm.outcome}
-                      onChange={(e) =>
-                        setStudyForm((p) => ({ ...p, outcome: e.target.value }))
-                      }
-                      className="rounded-lg border border-border-subtle bg-white px-3 py-2 text-sm"
-                    />
-                  </div>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <input
-                      type="text"
-                      required
-                      placeholder="Case Study Title"
-                      value={studyForm.title}
-                      onChange={(e) =>
-                        setStudyForm((p) => ({ ...p, title: e.target.value }))
-                      }
-                      className="w-full rounded-lg border border-border-subtle bg-white px-3 py-2 text-sm"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Image URL (optional, e.g. /images/case-cloud.jpg)"
-                      value={studyForm.image || ""}
-                      onChange={(e) =>
-                        setStudyForm((p) => ({ ...p, image: e.target.value }))
-                      }
-                      className="w-full rounded-lg border border-border-subtle bg-white px-3 py-2 text-sm"
-                    />
-                  </div>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <textarea
-                      rows={2}
-                      required
-                      placeholder="Challenge"
-                      value={studyForm.challenge}
-                      onChange={(e) =>
-                        setStudyForm((p) => ({ ...p, challenge: e.target.value }))
-                      }
-                      className="rounded-lg border border-border-subtle bg-white px-3 py-2 text-sm"
-                    />
-                    <textarea
-                      rows={2}
-                      required
-                      placeholder="Solution"
-                      value={studyForm.solution}
-                      onChange={(e) =>
-                        setStudyForm((p) => ({ ...p, solution: e.target.value }))
-                      }
-                      className="rounded-lg border border-border-subtle bg-white px-3 py-2 text-sm"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={savingStudy}
-                    className="cursor-pointer rounded-full bg-sand-primary px-5 py-2 text-xs font-semibold text-white hover:bg-sand-hover disabled:opacity-60"
-                  >
-                    {savingStudy
-                      ? "Saving..."
-                      : editingStudyId
-                      ? "Update Case Study"
-                      : "Publish Case Study"}
-                  </button>
-                </form>
-              )}
-
-              {loadingStudies ? (
-                <p className="mt-6 text-sm text-ink-secondary">
-                  Loading case studies...
-                </p>
-              ) : (
-                <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
-                  {caseStudies.map((study) => (
-                    <div
-                      key={study._id || study.id}
-                      className="flex flex-col justify-between rounded-xl border border-border-subtle bg-surface-alabaster/70 p-4"
-                    >
-                      <div>
-                        <span className="text-xs font-semibold text-sand-deep">
-                          {study.category}
-                        </span>
-                        <h3 className="mt-1 font-sans text-sm font-bold text-ink-primary">
-                          {study.title}
-                        </h3>
-                        <p className="mt-1 text-xs text-ink-secondary">
-                          {study.outcome}
-                        </p>
-                      </div>
-                      {study._id && (
-                        <div className="mt-4 flex gap-2 border-t border-border-subtle pt-3">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingStudyId(study._id || null);
-                              setStudyForm({
-                                category: study.category,
-                                client: study.client,
-                                title: study.title,
-                                challenge: study.challenge,
-                                solution: study.solution,
-                                outcome: study.outcome,
-                                image: study.image || "",
-                              });
-                              setShowStudyForm(true);
-                            }}
-                            className="cursor-pointer rounded-full border border-border-subtle bg-white px-3 py-1 text-xs font-semibold text-ink-primary"
-                          >
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              study._id && void handleDeleteCaseStudy(study._id)
-                            }
-                            className="cursor-pointer rounded-full border border-red-200 bg-white px-3 py-1 text-xs font-semibold text-red-700"
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
+          {notice && (
+            <div
+              role="status"
+              className={`mt-4 rounded-xl border px-4 py-3 text-sm font-medium ${
+                notice.type === "success"
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                  : "border-red-200 bg-red-50 text-red-900"
+              }`}
+            >
+              {notice.text}
             </div>
           )}
-        </div>
-      </section>
-    </Layout>
+
+          {listError && (
+            <div
+              role="alert"
+              className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
+            >
+              <span>{listError}</span>
+              <button
+                type="button"
+                onClick={() => void fetchConsultations(page)}
+                className="cursor-pointer rounded-full bg-white px-4 py-1.5 text-xs font-bold text-red-900 shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+              >
+                Try again
+              </button>
+            </div>
+          )}
+
+          {isLoading ? (
+            <div className="mt-6 space-y-4" aria-label="Loading client requests">
+              {Array.from({ length: 3 }).map((_, index) => (
+                <div
+                  key={index}
+                  className="h-52 animate-pulse rounded-2xl border border-border-subtle bg-surface-white"
+                />
+              ))}
+            </div>
+          ) : visibleConsultations.length === 0 ? (
+            <div className="mt-6 rounded-2xl border border-dashed border-border-subtle bg-surface-white px-6 py-14 text-center">
+              <h2 className="font-serif text-xl font-bold text-ink-primary">
+                {consultations.length === 0
+                  ? "No client requests in this view"
+                  : "No matching requests"}
+              </h2>
+              <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-ink-secondary">
+                {consultations.length === 0
+                  ? "New submissions from the website contact form will appear here."
+                  : "Try another search term or clear the search field."}
+              </p>
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  className="mt-4 cursor-pointer rounded-full border border-border-subtle px-4 py-2 text-sm font-semibold text-ink-primary hover:border-sand-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sand-deep"
+                >
+                  Clear search
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="mt-6 space-y-4">
+              {visibleConsultations.map((record) => {
+                const isManaging = editingId === record._id;
+
+                return (
+                  <article
+                    key={record._id}
+                    className="rounded-2xl border border-border-subtle bg-surface-white p-5 shadow-[0_4px_18px_rgba(26,26,26,0.04)] sm:p-6"
+                  >
+                    <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="font-serif text-xl font-bold text-ink-primary">
+                            {record.name}
+                          </h2>
+                          <span
+                            className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-bold capitalize ${
+                              STATUS_BADGES[record.status]
+                            }`}
+                          >
+                            {STATUS_LABELS[record.status]}
+                          </span>
+                        </div>
+
+                        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-secondary">
+                          <a
+                            href={`mailto:${record.email}`}
+                            className="break-all font-semibold text-sand-deep underline decoration-sand-light underline-offset-2 hover:text-ink-primary focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sand-deep"
+                          >
+                            {record.email}
+                          </a>
+                          {record.company && <span>{record.company}</span>}
+                          <time dateTime={record.createdAt}>
+                            Submitted {formatSubmittedDate(record.createdAt)}
+                          </time>
+                        </div>
+
+                        <div className="mt-4">
+                          <p className="text-xs font-bold uppercase tracking-wide text-sand-deep">
+                            Service requested
+                          </p>
+                          <p className="mt-1 text-sm font-semibold text-ink-primary">
+                            {record.service}
+                          </p>
+                        </div>
+
+                        <div className="mt-4 rounded-xl bg-surface-alabaster p-4 sm:p-5">
+                          <p className="text-xs font-bold uppercase tracking-wide text-sand-deep">
+                            Client message
+                          </p>
+                          <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-ink-primary">
+                            {record.message}
+                          </p>
+                        </div>
+
+                        {record.notes && !isManaging && (
+                          <div className="mt-3 rounded-xl border border-sand-light/60 bg-surface-sand-tint/60 p-4">
+                            <p className="text-xs font-bold uppercase tracking-wide text-sand-deep">
+                              Private follow-up notes
+                            </p>
+                            <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-ink-primary">
+                              {record.notes}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex shrink-0 flex-col gap-2 sm:flex-row lg:w-44 lg:flex-col">
+                        <a
+                          href={getEmailHref(record)}
+                          className="inline-flex min-h-11 items-center justify-center rounded-full bg-sand-primary px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-sand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sand-deep"
+                        >
+                          Email client
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            isManaging
+                              ? setEditingId(null)
+                              : startManaging(record)
+                          }
+                          aria-expanded={isManaging}
+                          className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-border-subtle bg-white px-5 py-2.5 text-sm font-semibold text-ink-primary transition-colors hover:border-sand-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sand-deep"
+                        >
+                          {isManaging ? "Close follow-up" : "Manage follow-up"}
+                        </button>
+                      </div>
+                    </div>
+
+                    {isManaging && (
+                      <div className="mt-5 border-t border-border-subtle pt-5">
+                        <div className="grid gap-4 md:grid-cols-[minmax(12rem,0.7fr)_minmax(0,1.3fr)]">
+                          <label className="block">
+                            <span className="text-xs font-bold uppercase tracking-wide text-ink-secondary">
+                              Request status
+                            </span>
+                            <select
+                              value={editStatus}
+                              onChange={(event) =>
+                                setEditStatus(
+                                  event.target.value as ConsultationStatus
+                                )
+                              }
+                              className="mt-2 w-full rounded-xl border border-border-subtle bg-white px-3 py-2.5 text-sm text-ink-primary focus:border-sand-primary focus:outline-none focus:ring-2 focus:ring-sand-primary/25"
+                            >
+                              {STATUS_FILTERS.filter(
+                                (status): status is ConsultationStatus =>
+                                  status !== "all"
+                              ).map((status) => (
+                                <option key={status} value={status}>
+                                  {STATUS_LABELS[status]}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+
+                          <label className="block">
+                            <span className="text-xs font-bold uppercase tracking-wide text-ink-secondary">
+                              Private follow-up notes
+                            </span>
+                            <textarea
+                              rows={3}
+                              maxLength={1000}
+                              value={editNotes}
+                              onChange={(event) =>
+                                setEditNotes(event.target.value)
+                              }
+                              placeholder="Add your analysis or next steps. These notes are not sent to the client."
+                              className="mt-2 w-full resize-y rounded-xl border border-border-subtle bg-white px-3 py-2.5 text-sm leading-6 text-ink-primary placeholder:text-ink-secondary/70 focus:border-sand-primary focus:outline-none focus:ring-2 focus:ring-sand-primary/25"
+                            />
+                          </label>
+                        </div>
+
+                        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                          <p className="text-xs text-ink-secondary">
+                            Notes are for your admin team and are not emailed to the client.
+                          </p>
+                          <button
+                            type="button"
+                            disabled={isSaving}
+                            onClick={() => void saveFollowUp(record)}
+                            className="cursor-pointer rounded-full bg-ink-primary px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-ink-secondary disabled:cursor-wait disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sand-deep"
+                          >
+                            {isSaving ? "Saving…" : "Save follow-up"}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
+
+          {!isLoading && !listError && (page > 1 || hasNextPage) && (
+            <nav
+              aria-label="Client request pages"
+              className="mt-6 flex items-center justify-between gap-3"
+            >
+              <button
+                type="button"
+                disabled={page === 1 || isLoading}
+                onClick={() => void fetchConsultations(page - 1)}
+                className="cursor-pointer rounded-full border border-border-subtle bg-surface-white px-4 py-2 text-sm font-semibold text-ink-primary hover:border-sand-primary disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sand-deep"
+              >
+                Previous
+              </button>
+              <span className="text-sm font-medium text-ink-secondary">
+                Page {page}
+              </span>
+              <button
+                type="button"
+                disabled={!hasNextPage || isLoading}
+                onClick={() => void fetchConsultations(page + 1)}
+                className="cursor-pointer rounded-full border border-border-subtle bg-surface-white px-4 py-2 text-sm font-semibold text-ink-primary hover:border-sand-primary disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sand-deep"
+              >
+                Next
+              </button>
+            </nav>
+          )}
+        </section>
+      </main>
+    </div>
   );
 }

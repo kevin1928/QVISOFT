@@ -31,7 +31,7 @@ npm run build
 | Change | Location |
 | --- | --- |
 | Page routes and access requirements | `client/src/App.tsx` |
-| Page composition | `client/src/pages/` |
+| Public and admin page composition | `client/src/pages/` |
 | Reusable navigation, forms, cards, and sections | `client/src/components/` |
 | Marketing copy, navigation, contact details, theme-independent content | `client/src/data/siteContent.ts` |
 | Design tokens and global styles | `client/src/styles/global.css` |
@@ -44,11 +44,11 @@ npm run build
 | Development-only in-memory fixtures | `server/src/data/inMemoryStore.ts` |
 | Server environment and startup | `server/src/config/` and `server/src/index.ts` |
 
-Public content has frontend fallback data as well as database seed data. Keep corresponding service, case-study, and FAQ entries aligned when changing either set. The admin portal can edit case studies stored in MongoDB.
+Public content has frontend fallback data as well as database seed data. Keep corresponding service, case-study, and FAQ entries aligned when changing either set. The admin portal focuses on client consultation submissions and follow-up.
 
 ## Hostinger deployment
 
-This project needs a **Hostinger Node.js Web App or VPS**; static/PHP-only hosting cannot run the Express API. Use Node.js 20 or newer. The Node app serves the built frontend, admin SPA, and `/api/*` from one origin; its fallback supports direct page reloads, while unknown `/api/*` paths return JSON 404s.
+This project needs a **Hostinger Node.js Web App or VPS**; static/PHP-only hosting cannot run the Express API. The public website and its separate admin screen are served by the same app at `qvisoftt.in`. The public pages keep their existing design; the admin interface is accessed at `/admin/login` and the protected inbox at `/admin`.
 
 ### Hostinger Node.js Web App settings
 
@@ -66,7 +66,7 @@ Set the client build-time variable before building and the server runtime variab
 | Server | `MONGODB_URI` | Production MongoDB connection URI for a database user with only the permissions the app needs |
 | Server | `JWT_SECRET` | Private random value, at least 32 characters |
 | Server | `JWT_EXPIRES_IN` | `7d` (or your chosen token lifetime) |
-| Server | `CLIENT_URL` | `https://qvisoftt.in`; add `,https://www.qvisoftt.in` only if serving that hostname |
+| Server | `CLIENT_URL` | `https://qvisoftt.in`; include `,https://www.qvisoftt.in` only if serving that hostname |
 | Server | `CROSS_SITE_COOKIES` | `false` for this same-domain deployment |
 | Client build | `VITE_API_URL` | `/api` |
 | Temporary seed | `INITIAL_ADMIN_EMAIL` | Email for the first admin account |
@@ -79,13 +79,13 @@ Set the client build-time variable before building and the server runtime variab
 3. Point `qvisoftt.in` to the Node.js app in hPanel, configure `www` only if you plan to serve it, and enable SSL/HTTPS.
 4. In the app's terminal, from the repository root, set `INITIAL_ADMIN_EMAIL` and `INITIAL_ADMIN_PASSWORD`, then run `npm run seed`. There is no migration system in this repository; Mongoose manages the schemas and the seed command inserts initial catalog data and an admin. Production seed operations preserve existing catalog records and do not replace an existing admin.
 5. Remove the bootstrap password from Hostinger after successful seeding. Sign in at `https://qvisoftt.in/admin/login`.
-6. Verify `https://qvisoftt.in/`, `/about`, `/admin/login`, `/dashboard` (admin-protected), and `/api/health`. Submit a consultation and confirm it appears in the admin dashboard.
+6. Verify `https://qvisoftt.in/`, `/about`, `/admin/login`, `/admin`, and `/api/health`. Submit a consultation and confirm it appears in the admin inbox.
 
-The admin portal is role-protected; public registrations create regular user accounts, not administrators. The contact form stores submissions in MongoDB for the admin dashboard; it does not send email notifications.
+The admin portal is role-protected; public registrations create regular user accounts, not administrators. The contact form stores submissions in MongoDB for the admin inbox; it does not send email notifications.
 
 ## Environment and production notes
 
-- `VITE_API_URL` defaults to `/api`, including in same-domain production. Set it to the API origin plus `/api` only when deploying the frontend separately.
+- `VITE_API_URL` defaults to `/api`, so both the public pages and admin panel use the same origin and API.
 - `CLIENT_URL` is a comma-separated allowlist of production frontend origins.
 - The in-memory store and demo accounts are for development only. Production API requests require MongoDB; database outages return `503` instead of claiming volatile data was saved.
 - The seed command includes development fixtures. In production, set `INITIAL_ADMIN_EMAIL` and a unique `INITIAL_ADMIN_PASSWORD` of 12–72 characters before running `npm run seed`; it will not create the default demo accounts or sample consultation requests and will not replace existing catalog data.

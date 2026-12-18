@@ -128,11 +128,19 @@ export const api = {
         method: "POST",
         body: JSON.stringify(data),
       }),
-    list: (status?: string) => {
-      const qs =
-        status && status !== "all"
-          ? `?status=${encodeURIComponent(status)}`
-          : "";
+    list: (status?: string, page = 1, limit = 25) => {
+      const params = new URLSearchParams();
+      if (status && status !== "all") {
+        params.set("status", status);
+      }
+      if (page > 1) {
+        params.set("page", String(page));
+      }
+      if (limit !== 25) {
+        params.set("limit", String(limit));
+      }
+      const query = params.toString();
+      const qs = query ? `?${query}` : "";
       return request<ConsultationRecord[]>(`/consultations${qs}`);
     },
     getById: (id: string) =>
