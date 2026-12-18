@@ -141,7 +141,7 @@ async function runSeed(): Promise<void> {
     for (const service of SEED_SERVICES) {
       await ServiceCatalog.findOneAndUpdate(
         { id: service.id },
-        { $set: service },
+        env.isProd ? { $setOnInsert: service } : { $set: service },
         { upsert: true, returnDocument: "after" }
       );
     }
@@ -150,7 +150,7 @@ async function runSeed(): Promise<void> {
     for (const study of SEED_CASE_STUDIES) {
       await CaseStudyModel.findOneAndUpdate(
         { id: study.id },
-        { $set: study },
+        env.isProd ? { $setOnInsert: study } : { $set: study },
         { upsert: true, returnDocument: "after" }
       );
     }
@@ -159,7 +159,7 @@ async function runSeed(): Promise<void> {
     for (const faq of SEED_FAQS) {
       await FaqModel.findOneAndUpdate(
         { question: faq.question },
-        { $set: faq },
+        env.isProd ? { $setOnInsert: faq } : { $set: faq },
         { upsert: true, returnDocument: "after" }
       );
     }

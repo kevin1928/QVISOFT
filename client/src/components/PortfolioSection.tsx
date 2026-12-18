@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import type { CaseStudy } from "../../../shared/types";
+import type { CaseStudy } from "@shared/types";
 import { FALLBACK_CASE_STUDIES } from "../data/siteContent";
 import { api } from "../lib/api";
 import { useConsultationModal } from "../context/ModalContext";

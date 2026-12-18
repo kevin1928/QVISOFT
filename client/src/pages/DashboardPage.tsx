@@ -5,7 +5,7 @@ import type {
   ConsultationRecord,
   ConsultationStatus,
   HealthResponse,
-} from "../../../shared/types";
+} from "@shared/types";
 import Layout from "../components/Layout";
 import PageHeader from "../components/PageHeader";
 import ConsultationForm from "../components/ConsultationForm";

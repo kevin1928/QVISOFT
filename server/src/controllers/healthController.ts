@@ -28,6 +28,8 @@ export const getHealth = asyncHandler(
       } catch {
         isHealthy = false;
       }
+    } else if (isHealthy) {
+      isHealthy = false;
     }
 
     const payload: HealthResponse = {

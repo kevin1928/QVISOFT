@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { FaqItem } from "../../../shared/types";
+import type { FaqItem } from "@shared/types";
 import { FALLBACK_FAQS } from "../data/siteContent";
 import { api } from "../lib/api";
 

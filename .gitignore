@@ -10,12 +10,18 @@ server/dist/
 
 # Environment variables
 .env
+.env.*
+!.env.example
 .env.local
 .env.production
 client/.env
 client/.env.local
 server/.env
 server/.env.local
+
+# TypeScript and test artifacts
+*.tsbuildinfo
+coverage/
 
 # Logs
 npm-debug.log*

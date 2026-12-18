@@ -4,6 +4,19 @@ import { env } from "./env";
 mongoose.set("bufferCommands", false);
 mongoose.set("strictQuery", true);
 
+mongoose.connection.on("connected", () => {
+  console.log("[DB] MongoDB connection established.");
+});
+mongoose.connection.on("reconnected", () => {
+  console.log("[DB] MongoDB connection restored.");
+});
+mongoose.connection.on("disconnected", () => {
+  console.warn("[DB] MongoDB disconnected; waiting for automatic reconnection.");
+});
+mongoose.connection.on("error", (error: Error) => {
+  console.error("[DB] MongoDB connection error:", error.message);
+});
+
 export function isDatabaseConnected(): boolean {
   return mongoose.connection.readyState === 1;
 }
@@ -24,7 +37,6 @@ export async function connectDatabase(): Promise<boolean> {
       serverSelectionTimeoutMS: 3000,
       connectTimeoutMS: 3000,
     });
-    console.log("[DB] Connected to MongoDB");
     return true;
   } catch (err) {
     if (env.isProd) {

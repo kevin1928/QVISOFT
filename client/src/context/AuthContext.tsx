@@ -11,7 +11,7 @@ import type {
   AuthUser,
   LoginPayload,
   RegisterPayload,
-} from "../../../shared/types";
+} from "@shared/types";
 import { api } from "../lib/api";
 
 interface AuthContextValue {

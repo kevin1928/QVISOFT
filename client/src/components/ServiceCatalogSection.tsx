@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import type { CatalogIconType, CatalogServiceItem } from "../../../shared/types";
+import type { CatalogIconType, CatalogServiceItem } from "@shared/types";
 import { FULL_SERVICE_CATALOG } from "../data/siteContent";
 import { api } from "../lib/api";
 import { useConsultationModal } from "../context/ModalContext";

@@ -27,7 +27,7 @@ if (isProd && jwtSecret.length < 32) {
 }
 
 export const env = {
-  port: Number(process.env.PORT) || 5000,
+  port: Number(process.env.PORT) || 3000,
   nodeEnv,
   isProd,
   mongodbUri: requireEnv("MONGODB_URI", "mongodb://127.0.0.1:27017/qvisoft"),

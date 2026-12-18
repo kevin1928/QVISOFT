@@ -10,23 +10,11 @@ export interface TokenPayload extends JwtPayload {
   role: UserRole;
 }
 
-type CookieRequestLike = {
-  secure?: boolean;
-  headers: Record<string, string | string[] | undefined>;
-};
-
-function getCookieOptions(req?: CookieRequestLike): CookieOptions {
-  const forwardedProto = String(req?.headers["x-forwarded-proto"] || "")
-    .split(",")[0]
-    .trim()
-    .toLowerCase();
-  const isHttps = Boolean(req?.secure) || forwardedProto === "https";
-  const useCrossSite = env.isProd && env.crossSiteCookies && isHttps;
-
+function getCookieOptions(): CookieOptions {
   return {
     httpOnly: true,
-    sameSite: useCrossSite ? "none" : "lax",
-    secure: isHttps,
+    sameSite: env.isProd && env.crossSiteCookies ? "none" : "lax",
+    secure: env.isProd,
     path: "/",
   };
 }
@@ -47,15 +35,14 @@ export function verifyAuthToken(token: string): TokenPayload {
 
 export function setAuthCookie(
   res: Response,
-  token: string,
-  req?: CookieRequestLike
+  token: string
 ): void {
   res.cookie(AUTH_COOKIE_NAME, token, {
-    ...getCookieOptions(req),
+    ...getCookieOptions(),
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
   });
 }
 
-export function clearAuthCookie(res: Response, req?: CookieRequestLike): void {
-  res.clearCookie(AUTH_COOKIE_NAME, getCookieOptions(req));
+export function clearAuthCookie(res: Response): void {
+  res.clearCookie(AUTH_COOKIE_NAME, getCookieOptions());
 }

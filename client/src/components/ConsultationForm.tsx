@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { FULL_SERVICE_CATALOG } from "../data/siteContent";
 import { useAuth } from "../context/AuthContext";
 import { ApiClientError, api } from "../lib/api";
-import type { ConsultationRecord } from "../../../shared/types";
+import type { ConsultationRecord } from "@shared/types";
 
 interface ConsultationFormProps {
   formId: string;

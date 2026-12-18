@@ -98,6 +98,14 @@ export default function App() {
                     </ProtectedRoute>
                   }
                 />
+                <Route
+                  path="/dashboard"
+                  element={
+                    <ProtectedRoute requiredRole="admin">
+                      <DashboardPage />
+                    </ProtectedRoute>
+                  }
+                />
 
                 <Route path="*" element={<NotFoundPage />} />
               </Routes>

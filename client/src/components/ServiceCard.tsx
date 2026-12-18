@@ -1,4 +1,4 @@
-import type { ServiceItem } from "../../../shared/types";
+import type { ServiceItem } from "@shared/types";
 
 interface ServiceCardProps {
   service: ServiceItem;

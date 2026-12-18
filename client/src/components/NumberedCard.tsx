@@ -1,4 +1,4 @@
-import type { NumberedCardItem } from "../../../shared/types";
+import type { NumberedCardItem } from "@shared/types";
 
 interface NumberedCardProps {
   item: NumberedCardItem;

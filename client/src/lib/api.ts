@@ -13,9 +13,9 @@ import type {
   RegisterPayload,
   SessionResponse,
   UpdateConsultationPayload,
-} from "../../../shared/types";
+} from "@shared/types";
 
-const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+const API_BASE = (import.meta.env.VITE_API_URL || "/api").replace(/\/+$/, "");
 
 export class ApiClientError extends Error {
   public readonly status: number;
@@ -72,25 +72,25 @@ async function request<T>(
 }
 
 export const api = {
-  health: () => request<HealthResponse>("/api/health"),
+  health: () => request<HealthResponse>("/health"),
 
   auth: {
     register: (data: RegisterPayload) =>
-      request<AuthResponse>("/api/auth/register", {
+      request<AuthResponse>("/auth/register", {
         method: "POST",
         body: JSON.stringify(data),
       }),
     login: (data: LoginPayload) =>
-      request<AuthResponse>("/api/auth/login", {
+      request<AuthResponse>("/auth/login", {
         method: "POST",
         body: JSON.stringify(data),
       }),
     logout: () =>
-      request<null>("/api/auth/logout", {
+      request<null>("/auth/logout", {
         method: "POST",
       }),
-    session: () => request<SessionResponse>("/api/auth/session"),
-    me: () => request<AuthResponse>("/api/auth/me"),
+    session: () => request<SessionResponse>("/auth/session"),
+    me: () => request<AuthResponse>("/auth/me"),
   },
 
   content: {
@@ -99,32 +99,32 @@ export const api = {
         category && category !== "All"
           ? `?category=${encodeURIComponent(category)}`
           : "";
-      return request<CatalogServiceItem[]>(`/api/services${qs}`);
+      return request<CatalogServiceItem[]>(`/services${qs}`);
     },
-    getCaseStudies: () => request<CaseStudy[]>("/api/case-studies"),
+    getCaseStudies: () => request<CaseStudy[]>("/case-studies"),
     createCaseStudy: (data: CaseStudyPayload) =>
-      request<CaseStudy>("/api/case-studies", {
+      request<CaseStudy>("/case-studies", {
         method: "POST",
         body: JSON.stringify(data),
       }),
     updateCaseStudy: (id: string, data: Partial<CaseStudyPayload>) =>
-      request<CaseStudy>(`/api/case-studies/${encodeURIComponent(id)}`, {
+      request<CaseStudy>(`/case-studies/${encodeURIComponent(id)}`, {
         method: "PATCH",
         body: JSON.stringify(data),
       }),
     deleteCaseStudy: (id: string) =>
       request<{ deletedId: string }>(
-        `/api/case-studies/${encodeURIComponent(id)}`,
+        `/case-studies/${encodeURIComponent(id)}`,
         {
           method: "DELETE",
         }
       ),
-    getFaqs: () => request<FaqItem[]>("/api/faqs"),
+    getFaqs: () => request<FaqItem[]>("/faqs"),
   },
 
   consultations: {
     create: (data: CreateConsultationPayload) =>
-      request<ConsultationRecord>("/api/consultations", {
+      request<ConsultationRecord>("/consultations", {
         method: "POST",
         body: JSON.stringify(data),
       }),
@@ -133,15 +133,15 @@ export const api = {
         status && status !== "all"
           ? `?status=${encodeURIComponent(status)}`
           : "";
-      return request<ConsultationRecord[]>(`/api/consultations${qs}`);
+      return request<ConsultationRecord[]>(`/consultations${qs}`);
     },
     getById: (id: string) =>
       request<ConsultationRecord>(
-        `/api/consultations/${encodeURIComponent(id)}`
+        `/consultations/${encodeURIComponent(id)}`
       ),
     update: (id: string, data: UpdateConsultationPayload) =>
       request<ConsultationRecord>(
-        `/api/consultations/${encodeURIComponent(id)}`,
+        `/consultations/${encodeURIComponent(id)}`,
         {
           method: "PATCH",
           body: JSON.stringify(data),
@@ -149,7 +149,7 @@ export const api = {
       ),
     remove: (id: string) =>
       request<{ deletedId: string }>(
-        `/api/consultations/${encodeURIComponent(id)}`,
+        `/consultations/${encodeURIComponent(id)}`,
         {
           method: "DELETE",
         }

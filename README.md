@@ -7,14 +7,14 @@ The active application is a React/Vite website with an Express API and MongoDB. 
 Requirements: Node.js 20 or newer and MongoDB (local or hosted).
 
 1. Install dependencies from the repository root with `npm install`.
-2. Copy `server/.env.example` to `server/.env` and set `MONGODB_URI` and a private `JWT_SECRET`.
+2. Copy `server/.env.example` to `server/.env`, set `MONGODB_URI`, and use a private `JWT_SECRET` if desired for local testing.
 3. In one terminal run `npm run dev:server`.
 4. In another terminal run `npm run dev:client`.
-5. Open `http://localhost:3000`. Vite proxies `/api` requests to the API on port `5000`.
+5. Open `http://localhost:3000`. The client uses `/api` as its API base and Vite proxies it to the API on port `5000`.
 
 The Vite server listens on the local network for device testing. The API accepts private-LAN browser origins on port `3000` only in development. Production origins must be listed in `CLIENT_URL`.
 
-`npm run dev` is an alternative single-server workflow: it builds the client and serves it from Express on port `5000`. It does not provide Vite hot reload.
+`npm run dev` is an alternative single-server workflow: it builds the client and serves it from Express. It does not provide Vite hot reload.
 
 ## Checks and builds
 
@@ -24,7 +24,7 @@ npm test
 npm run build
 ```
 
-`npm run build` type-checks and builds both the API and client. The root `npm test` command runs the server's focused Node test suite.
+`npm run build` builds the client and compiles the API. `shared/` contains TypeScript types only; its types are included in both TypeScript projects and erased from runtime imports. The root `npm test` command runs the server's focused Node test suite.
 
 ## Where to make changes
 
@@ -48,31 +48,45 @@ Public content has frontend fallback data as well as database seed data. Keep co
 
 ## Hostinger deployment
 
-This project needs a **Node.js hosting plan or VPS**; static/PHP-only hosting cannot run the Express API. Use Node.js 20 or newer.
+This project needs a **Hostinger Node.js Web App or VPS**; static/PHP-only hosting cannot run the Express API. Use Node.js 20 or newer. The Node app serves the built frontend, admin SPA, and `/api/*` from one origin; its fallback supports direct page reloads, while unknown `/api/*` paths return JSON 404s.
 
-1. Build from the repository root with `npm run build`.
-2. Start the app with `npm start`. The Express server serves the built React client and API from the same origin.
-3. Connect `qvisoftt.in` to the Node.js app in hPanel and enable SSL before testing.
-4. Configure these values in Hostinger's environment settings (do not commit secrets):
+### Hostinger Node.js Web App settings
 
-   | Variable | Production value |
-   | --- | --- |
-   | `NODE_ENV` | `production` |
-   | `MONGODB_URI` | Your production MongoDB connection string |
-   | `JWT_SECRET` | A private random secret of at least 32 characters |
-   | `CLIENT_URL` | `https://qvisoftt.in` plus `https://www.qvisoftt.in` only if you serve the `www` hostname |
-   | `CROSS_SITE_COOKIES` | `false` when the website and API use this same domain |
-   | `VITE_API_URL` | Leave empty for the same-origin deployment described here |
-   | `PORT` | Use the port supplied by Hostinger; otherwise the app defaults to `5000` |
+- **Root folder:** repository root (`.`)
+- **Build command:** `npm install && npm run build`
+- **Start command:** `npm start`
+- **Build output:** `client/dist` (Vite frontend) and `server/dist` (compiled API); do not configure the frontend output as the Node app root.
 
-5. Create the first admin by setting `INITIAL_ADMIN_EMAIL` and a unique `INITIAL_ADMIN_PASSWORD` (12–72 characters), then run `npm run seed` in production. Remove the bootstrap password from the environment after it succeeds. Sign in at `https://qvisoftt.in/admin/login`.
+Set the client build-time variable before building and the server runtime variables in Hostinger's app environment. Do not commit credentials:
+
+| Group | Variable | Value |
+| --- | --- | --- |
+| Server | `NODE_ENV` | `production` |
+| Server | `PORT` | Use the port assigned by Hostinger; if none is assigned, the server defaults to `3000` |
+| Server | `MONGODB_URI` | Production MongoDB connection URI for a database user with only the permissions the app needs |
+| Server | `JWT_SECRET` | Private random value, at least 32 characters |
+| Server | `JWT_EXPIRES_IN` | `7d` (or your chosen token lifetime) |
+| Server | `CLIENT_URL` | `https://qvisoftt.in`; add `,https://www.qvisoftt.in` only if serving that hostname |
+| Server | `CROSS_SITE_COOKIES` | `false` for this same-domain deployment |
+| Client build | `VITE_API_URL` | `/api` |
+| Temporary seed | `INITIAL_ADMIN_EMAIL` | Email for the first admin account |
+| Temporary seed | `INITIAL_ADMIN_PASSWORD` | Unique 12–72 character password; remove it from the environment after seeding |
+
+### Database, domain, and smoke test
+
+1. Create a MongoDB database and a dedicated database user. If using a hosted database, allow connections from the Hostinger app according to that provider's network access controls; do not make the database publicly accessible without restrictions.
+2. Set the environment values above in Hostinger. Ensure `VITE_API_URL=/api` is available during the client build, then build and start the app.
+3. Point `qvisoftt.in` to the Node.js app in hPanel, configure `www` only if you plan to serve it, and enable SSL/HTTPS.
+4. In the app's terminal, from the repository root, set `INITIAL_ADMIN_EMAIL` and `INITIAL_ADMIN_PASSWORD`, then run `npm run seed`. There is no migration system in this repository; Mongoose manages the schemas and the seed command inserts initial catalog data and an admin. Production seed operations preserve existing catalog records and do not replace an existing admin.
+5. Remove the bootstrap password from Hostinger after successful seeding. Sign in at `https://qvisoftt.in/admin/login`.
+6. Verify `https://qvisoftt.in/`, `/about`, `/admin/login`, `/dashboard` (admin-protected), and `/api/health`. Submit a consultation and confirm it appears in the admin dashboard.
 
 The admin portal is role-protected; public registrations create regular user accounts, not administrators. The contact form stores submissions in MongoDB for the admin dashboard; it does not send email notifications.
 
 ## Environment and production notes
 
-- `VITE_API_URL` may be left blank for local Vite development; the Vite proxy handles API requests. Set it to the API origin when deploying the frontend separately.
+- `VITE_API_URL` defaults to `/api`, including in same-domain production. Set it to the API origin plus `/api` only when deploying the frontend separately.
 - `CLIENT_URL` is a comma-separated allowlist of production frontend origins.
 - The in-memory store and demo accounts are for development only. Production API requests require MongoDB; database outages return `503` instead of claiming volatile data was saved.
-- The seed command includes development fixtures. In production, set `INITIAL_ADMIN_EMAIL` and a unique `INITIAL_ADMIN_PASSWORD` of at least 12 characters before running `npm run seed`; it will not create the default demo accounts or sample consultation requests.
+- The seed command includes development fixtures. In production, set `INITIAL_ADMIN_EMAIL` and a unique `INITIAL_ADMIN_PASSWORD` of 12–72 characters before running `npm run seed`; it will not create the default demo accounts or sample consultation requests and will not replace existing catalog data.
 - Consultation submissions are saved to MongoDB and shown in the admin portal. Automated email notifications are not configured in this repository.

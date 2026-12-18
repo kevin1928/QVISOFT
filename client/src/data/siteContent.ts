@@ -6,7 +6,7 @@ import type {
   ProblemSolutionItem,
   ServiceItem,
   TrustMetric,
-} from "../../../shared/types";
+} from "@shared/types";
 
 export interface NavLink {
   label: string;

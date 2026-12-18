@@ -74,7 +74,7 @@ export const register = asyncHandler(
       });
 
       const token = signAuthToken(String(user._id), user.role);
-      setAuthCookie(res, token, req);
+      setAuthCookie(res, token);
 
       res.status(201).json({
         success: true,
@@ -100,7 +100,7 @@ export const register = asyncHandler(
       company,
     });
     const token = signAuthToken(memUser._id, memUser.role);
-    setAuthCookie(res, token, req);
+    setAuthCookie(res, token);
 
     res.status(201).json({
       success: true,
@@ -137,7 +137,7 @@ export const login = asyncHandler(
       }
 
       const token = signAuthToken(String(user._id), user.role);
-      setAuthCookie(res, token, req);
+      setAuthCookie(res, token);
 
       res.status(200).json({
         success: true,
@@ -160,7 +160,7 @@ export const login = asyncHandler(
     }
 
     const token = signAuthToken(memUser._id, memUser.role);
-    setAuthCookie(res, token, req);
+    setAuthCookie(res, token);
 
     res.status(200).json({
       success: true,
@@ -174,7 +174,7 @@ export const login = asyncHandler(
 
 export const logout = asyncHandler(
   async (req: Request, res: Response<ApiSuccessResponse<null>>): Promise<void> => {
-    clearAuthCookie(res, req);
+    clearAuthCookie(res);
     res.status(200).json({
       success: true,
       message: "Signed out successfully.",
