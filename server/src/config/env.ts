@@ -33,6 +33,8 @@ export const env = {
   mongodbUri: requireEnv("MONGODB_URI", "mongodb://127.0.0.1:27017/qvisoft"),
   jwtSecret,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || "7d",
-  clientUrl: requireEnv("CLIENT_URL", "http://localhost:5173"),
+  clientUrl: requireEnv("CLIENT_URL", "http://localhost:3000"),
   crossSiteCookies: process.env.CROSS_SITE_COOKIES === "true",
+  initialAdminEmail: process.env.INITIAL_ADMIN_EMAIL?.trim().toLowerCase() || "",
+  initialAdminPassword: process.env.INITIAL_ADMIN_PASSWORD || "",
 } as const;

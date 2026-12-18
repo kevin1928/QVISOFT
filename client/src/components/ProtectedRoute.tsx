@@ -33,7 +33,7 @@ export default function ProtectedRoute({
   }
 
   if (requiredRole && user?.role !== requiredRole) {
-    return <Navigate to="/admin" replace />;
+    return <Navigate to="/" replace />;
   }
 
   return <>{children}</>;

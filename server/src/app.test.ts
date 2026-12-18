@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import express from "express";
 import { createApp } from "./app";
+import { errorHandler } from "./middleware/errorHandler";
+import { requireDatabaseForProduction } from "./middleware/requireDatabase";
 
 let server: Server;
 let apiUrl: string;
@@ -52,4 +55,58 @@ test("does not allow private LAN origins on arbitrary ports", async () => {
 
   assert.equal(response.status, 403);
   assert.equal(response.headers.get("access-control-allow-origin"), null);
+});
+
+test("returns 503 instead of using volatile storage in production when MongoDB is down", async () => {
+  const guardedApp = express();
+  guardedApp.use(requireDatabaseForProduction(true, () => false));
+  guardedApp.get("/api/data", (_req, res) => res.sendStatus(204));
+  guardedApp.use(errorHandler);
+
+  const guardedServer = guardedApp.listen(0, "127.0.0.1");
+  await new Promise<void>((resolve, reject) => {
+    guardedServer.once("listening", resolve);
+    guardedServer.once("error", reject);
+  });
+
+  try {
+    const address = guardedServer.address() as AddressInfo;
+    const response = await fetch(`http://127.0.0.1:${address.port}/api/data`);
+    const payload = (await response.json()) as {
+      success: boolean;
+      message: string;
+    };
+
+    assert.equal(response.status, 503);
+    assert.equal(payload.success, false);
+    assert.match(payload.message, /temporarily unavailable/i);
+  } finally {
+    guardedServer.closeAllConnections();
+    await new Promise<void>((resolve, reject) => {
+      guardedServer.close((error) => (error ? reject(error) : resolve()));
+    });
+  }
+});
+
+test("allows development API requests to use the in-memory fallback", async () => {
+  const guardedApp = express();
+  guardedApp.use(requireDatabaseForProduction(false, () => false));
+  guardedApp.get("/api/data", (_req, res) => res.sendStatus(204));
+
+  const guardedServer = guardedApp.listen(0, "127.0.0.1");
+  await new Promise<void>((resolve, reject) => {
+    guardedServer.once("listening", resolve);
+    guardedServer.once("error", reject);
+  });
+
+  try {
+    const address = guardedServer.address() as AddressInfo;
+    const response = await fetch(`http://127.0.0.1:${address.port}/api/data`);
+    assert.equal(response.status, 204);
+  } finally {
+    guardedServer.closeAllConnections();
+    await new Promise<void>((resolve, reject) => {
+      guardedServer.close((error) => (error ? reject(error) : resolve()));
+    });
+  }
 });

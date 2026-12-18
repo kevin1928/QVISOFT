@@ -6,6 +6,7 @@ import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
 import mongoSanitize from "express-mongo-sanitize";
+import { isDatabaseConnected } from "./config/db";
 import { env } from "./config/env";
 import authRoutes from "./routes/authRoutes";
 import contentRoutes from "./routes/contentRoutes";
@@ -13,6 +14,7 @@ import consultationRoutes from "./routes/consultationRoutes";
 import { getHealth } from "./controllers/healthController";
 import { AUTH_COOKIE_NAME } from "./utils/jwt";
 import { AppError, errorHandler, notFoundHandler } from "./middleware/errorHandler";
+import { requireDatabaseForProduction } from "./middleware/requireDatabase";
 
 function resolveClientDistDir(): string | null {
   const candidates = [
@@ -195,6 +197,10 @@ export function createApp(): express.Application {
 
   app.use("/api", apiLimiter);
   app.get("/api/health", getHealth);
+  app.use(
+    "/api",
+    requireDatabaseForProduction(env.isProd, isDatabaseConnected)
+  );
   app.use("/api/auth/login", authLimiter);
   app.use("/api/auth/register", registerLimiter);
   app.use("/api/auth", authRoutes);
