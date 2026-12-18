@@ -18,5 +18,8 @@
     "test": "npm --prefix server run test",
     "seed": "npm --prefix server run seed",
     "start": "npm --prefix server run start"
+  },
+  "dependencies": {
+    "mongodb": "^7.10.1"
   }
 }

@@ -72,6 +72,7 @@ Set the client build-time variable before building and the server runtime variab
 | Temporary seed | `INITIAL_ADMIN_EMAIL` | Email for the first admin account |
 | Temporary seed | `INITIAL_ADMIN_PASSWORD` | Unique 12–72 character password; remove it from the environment after seeding |
 
+
 ### Database, domain, and smoke test
 
 1. Create a MongoDB database and a dedicated database user. If using a hosted database, allow connections from the Hostinger app according to that provider's network access controls; do not make the database publicly accessible without restrictions.
