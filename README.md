@@ -46,6 +46,29 @@ npm run build
 
 Public content has frontend fallback data as well as database seed data. Keep corresponding service, case-study, and FAQ entries aligned when changing either set. The admin portal can edit case studies stored in MongoDB.
 
+## Hostinger deployment
+
+This project needs a **Node.js hosting plan or VPS**; static/PHP-only hosting cannot run the Express API. Use Node.js 20 or newer.
+
+1. Build from the repository root with `npm run build`.
+2. Start the app with `npm start`. The Express server serves the built React client and API from the same origin.
+3. Connect `qvisoftt.in` to the Node.js app in hPanel and enable SSL before testing.
+4. Configure these values in Hostinger's environment settings (do not commit secrets):
+
+   | Variable | Production value |
+   | --- | --- |
+   | `NODE_ENV` | `production` |
+   | `MONGODB_URI` | Your production MongoDB connection string |
+   | `JWT_SECRET` | A private random secret of at least 32 characters |
+   | `CLIENT_URL` | `https://qvisoftt.in` plus `https://www.qvisoftt.in` only if you serve the `www` hostname |
+   | `CROSS_SITE_COOKIES` | `false` when the website and API use this same domain |
+   | `VITE_API_URL` | Leave empty for the same-origin deployment described here |
+   | `PORT` | Use the port supplied by Hostinger; otherwise the app defaults to `5000` |
+
+5. Create the first admin by setting `INITIAL_ADMIN_EMAIL` and a unique `INITIAL_ADMIN_PASSWORD` (12–72 characters), then run `npm run seed` in production. Remove the bootstrap password from the environment after it succeeds. Sign in at `https://qvisoftt.in/admin/login`.
+
+The admin portal is role-protected; public registrations create regular user accounts, not administrators. The contact form stores submissions in MongoDB for the admin dashboard; it does not send email notifications.
+
 ## Environment and production notes
 
 - `VITE_API_URL` may be left blank for local Vite development; the Vite proxy handles API requests. Set it to the API origin when deploying the frontend separately.

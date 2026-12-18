@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from "react";
+import { useLocation } from "react-router-dom";
 import { SITE_META } from "../data/siteContent";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
@@ -15,13 +16,23 @@ export default function Layout({
   description = SITE_META.description,
   children,
 }: LayoutProps) {
+  const { pathname } = useLocation();
+
   useEffect(() => {
     document.title = title;
     const metaDesc = document.querySelector('meta[name="description"]');
     if (metaDesc) {
       metaDesc.setAttribute("content", description);
     }
-  }, [title, description]);
+
+    const canonicalUrl = new URL(pathname, SITE_META.siteUrl).toString();
+    document
+      .querySelector<HTMLLinkElement>('link[rel="canonical"]')
+      ?.setAttribute("href", canonicalUrl);
+    document
+      .querySelector<HTMLMetaElement>('meta[property="og:url"]')
+      ?.setAttribute("content", canonicalUrl);
+  }, [title, description, pathname]);
 
   return (
     <>

@@ -17,6 +17,7 @@ export const SITE_META = {
   brandName: "QviSoft",
   brandSubline: "Technical Services",
   fullName: "QviSoft Technical Services",
+  siteUrl: "https://qvisoftt.in",
   title: "QviSoft Technical Services | Technology That Fits Your Business",
   description:
     "Custom IT services, software development, websites, mobile apps, cybersecurity, UI/UX, SEO, and managed IT support for businesses and government organisations.",
@@ -549,7 +550,7 @@ export const CONTACT_DETAILS = {
   phoneHref: "tel:+916356706638",
   email: "contact@qvisoft.com",
   emailHref: "mailto:contact@qvisoft.com",
-  website: "www.qvisoft.com",
+  website: "www.qvisoftt.in",
   location: "Near Swaminarayan Temple, Vankal, Dharampur Road, Valsad, Gujarat",
   hours: "Mon–Sat 9:00 AM – 7:00 PM (24/7 Critical Support)",
 };
