@@ -108,6 +108,31 @@ test("returns a real 404 for unknown pages while serving known SPA routes", asyn
   );
 });
 
+test("serves Markdown for explicit requests and HTML otherwise", async () => {
+  const markdownResponse = await fetch(`${apiUrl}/`, {
+    headers: { Accept: "text/markdown, text/plain;q=0.5" },
+  });
+  const markdown = await markdownResponse.text();
+
+  assert.equal(markdownResponse.status, 200);
+  assert.match(
+    markdownResponse.headers.get("content-type") || "",
+    /text\/markdown/
+  );
+  assert.match(markdownResponse.headers.get("vary") || "", /Accept/i);
+  assert.match(markdown, /^# QviSoft Technical Services/m);
+
+  const htmlResponse = await fetch(`${apiUrl}/`, {
+    headers: { Accept: "text/html" },
+  });
+  assert.equal(htmlResponse.status, 200);
+  assert.match(
+    htmlResponse.headers.get("content-type") || "",
+    /text\/html/
+  );
+  assert.match(htmlResponse.headers.get("vary") || "", /Accept/i);
+});
+
 test("serves the MCP Server Card as JSON instead of the React app", async () => {
   const response = await fetch(`${apiUrl}/.well-known/mcp/server-card.json`);
   const payload = (await response.json()) as {

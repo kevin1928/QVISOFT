@@ -285,6 +285,22 @@ export function createApp(): express.Application {
   // Serve built React SPA from client/dist
   const clientDistDir = resolveClientDistDir();
   if (clientDistDir) {
+    app.get("/", (req, res, next) => {
+      res.vary("Accept");
+      const explicitlyAcceptsMarkdown = (req.get("accept") || "")
+        .split(",")
+        .some(
+          (mediaType) =>
+            mediaType.split(";", 1)[0].trim().toLowerCase() ===
+            "text/markdown"
+        );
+      if (!explicitlyAcceptsMarkdown || !req.accepts("text/markdown")) {
+        return next();
+      }
+
+      res.type("text/markdown");
+      res.sendFile(path.join(clientDistDir, "index.md"));
+    });
     app.use(express.static(clientDistDir));
     app.get("*", (req, res) => {
       const route = req.path.replace(/\/+$/, "").toLowerCase() || "/";
