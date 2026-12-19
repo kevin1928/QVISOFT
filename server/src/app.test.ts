@@ -90,6 +90,24 @@ test("returns a JSON 404 for unknown API routes", async () => {
   assert.match(payload.message, /route not found/i);
 });
 
+test("returns a real 404 for unknown pages while serving known SPA routes", async () => {
+  const knownPageResponse = await fetch(`${apiUrl}/about`);
+  assert.equal(knownPageResponse.status, 200);
+  assert.match(
+    knownPageResponse.headers.get("content-type") || "",
+    /text\/html/
+  );
+
+  const missingPageResponse = await fetch(
+    `${apiUrl}/this-page-does-not-exist`
+  );
+  assert.equal(missingPageResponse.status, 404);
+  assert.match(
+    missingPageResponse.headers.get("content-type") || "",
+    /text\/html/
+  );
+});
+
 test("serves the MCP Server Card as JSON instead of the React app", async () => {
   const response = await fetch(`${apiUrl}/.well-known/mcp/server-card.json`);
   const payload = (await response.json()) as {

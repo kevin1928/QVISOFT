@@ -42,6 +42,20 @@ function resolveClientDistDir(): string | null {
   return null;
 }
 
+const clientRoutes = new Set([
+  "/",
+  "/services",
+  "/process",
+  "/about",
+  "/portfolio",
+  "/contact",
+  "/admin/login",
+  "/admin/register",
+  "/admin",
+  "/admin/dashboard",
+  "/dashboard",
+]);
+
 function isPrivateLanViteOrigin(origin: string): boolean {
   let url: URL;
   try {
@@ -272,8 +286,10 @@ export function createApp(): express.Application {
   const clientDistDir = resolveClientDistDir();
   if (clientDistDir) {
     app.use(express.static(clientDistDir));
-    app.get("*", (_req, res) => {
-      res.sendFile(path.join(clientDistDir, "index.html"));
+    app.get("*", (req, res) => {
+      const route = req.path.replace(/\/+$/, "").toLowerCase() || "/";
+      const status = clientRoutes.has(route) ? 200 : 404;
+      res.status(status).sendFile(path.join(clientDistDir, "index.html"));
     });
   } else {
     app.use(notFoundHandler);
