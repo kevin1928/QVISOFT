@@ -91,12 +91,14 @@ test("returns a JSON 404 for unknown API routes", async () => {
 });
 
 test("returns a real 404 for unknown pages while serving known SPA routes", async () => {
-  const knownPageResponse = await fetch(`${apiUrl}/about`);
-  assert.equal(knownPageResponse.status, 200);
-  assert.match(
-    knownPageResponse.headers.get("content-type") || "",
-    /text\/html/
-  );
+  for (const route of ["/about", "/terms"]) {
+    const knownPageResponse = await fetch(`${apiUrl}${route}`);
+    assert.equal(knownPageResponse.status, 200);
+    assert.match(
+      knownPageResponse.headers.get("content-type") || "",
+      /text\/html/
+    );
+  }
 
   const missingPageResponse = await fetch(
     `${apiUrl}/this-page-does-not-exist`

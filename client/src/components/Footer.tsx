@@ -24,6 +24,14 @@ export default function Footer() {
               ))}
               <li>
                 <Link
+                  to="/terms"
+                  className="rounded transition-colors hover:text-ink-primary hover:underline focus-visible:outline-2 focus-visible:outline-ink-primary"
+                >
+                  Terms of Service (Draft)
+                </Link>
+              </li>
+              <li>
+                <Link
                   to="/services#industries"
                   className="rounded transition-colors hover:text-ink-primary hover:underline focus-visible:outline-2 focus-visible:outline-ink-primary"
                 >

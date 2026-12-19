@@ -11,6 +11,7 @@ const ProcessPage = lazy(() => import("./pages/ProcessPage"));
 const AboutPage = lazy(() => import("./pages/AboutPage"));
 const PortfolioPage = lazy(() => import("./pages/PortfolioPage"));
 const ContactPage = lazy(() => import("./pages/ContactPage"));
+const TermsPage = lazy(() => import("./pages/TermsPage"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const RegisterPage = lazy(() => import("./pages/RegisterPage"));
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
@@ -78,6 +79,7 @@ export default function App() {
                 <Route path="/about" element={<AboutPage />} />
                 <Route path="/portfolio" element={<PortfolioPage />} />
                 <Route path="/contact" element={<ContactPage />} />
+                <Route path="/terms" element={<TermsPage />} />
 
                 {/* Dedicated Admin Portal Routes */}
                 <Route path="/admin/login" element={<LoginPage />} />

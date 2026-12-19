@@ -10,6 +10,7 @@
 - [About](https://qvisoftt.in/about): Company purpose, vision, mission, and commitments.
 - [Portfolio](https://qvisoftt.in/portfolio): Selected case studies and project outcomes.
 - [Contact](https://qvisoftt.in/contact): Consultation form, contact details, and frequently asked questions.
+- [Terms of Service](https://qvisoftt.in/terms): Preliminary service terms draft for owner and legal review.
 
 ## Contact
 

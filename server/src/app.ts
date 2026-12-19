@@ -49,6 +49,7 @@ const clientRoutes = new Set([
   "/about",
   "/portfolio",
   "/contact",
+  "/terms",
   "/admin/login",
   "/admin/register",
   "/admin",
