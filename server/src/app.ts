@@ -6,14 +6,25 @@ import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
 import mongoSanitize from "express-mongo-sanitize";
+import {
+  hostHeaderValidation,
+  originValidation,
+} from "@modelcontextprotocol/express";
+import { NodeStreamableHTTPServerTransport } from "@modelcontextprotocol/node";
 import { isDatabaseConnected } from "./config/db";
 import { env } from "./config/env";
 import authRoutes from "./routes/authRoutes";
 import contentRoutes from "./routes/contentRoutes";
 import consultationRoutes from "./routes/consultationRoutes";
+import { createQviSoftMcpServer, MCP_SERVER_CARD } from "./mcp/server";
 import { getHealth } from "./controllers/healthController";
 import { AUTH_COOKIE_NAME } from "./utils/jwt";
-import { AppError, errorHandler, notFoundHandler } from "./middleware/errorHandler";
+import {
+  AppError,
+  asyncHandler,
+  errorHandler,
+  notFoundHandler,
+} from "./middleware/errorHandler";
 import { requireDatabaseForProduction } from "./middleware/requireDatabase";
 
 function resolveClientDistDir(): string | null {
@@ -184,6 +195,17 @@ export function createApp(): express.Application {
     },
   });
 
+  const mcpLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 120,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+      success: false,
+      message: "Too many MCP requests. Please try again shortly.",
+    },
+  });
+
   const registerLimiter = rateLimit({
     windowMs: 60 * 60 * 1000,
     max: 10,
@@ -194,6 +216,41 @@ export function createApp(): express.Application {
       message: "Too many registration attempts. Please try again later.",
     },
   });
+
+  app.get("/.well-known/mcp/server-card.json", (_req, res) => {
+    res
+      .status(200)
+      .set("Content-Type", "application/mcp-server-card+json")
+      .set("Cache-Control", "public, max-age=300")
+      .send(JSON.stringify(MCP_SERVER_CARD));
+  });
+
+  const mcpHosts = [
+    "qvisoftt.in",
+    "www.qvisoftt.in",
+    "localhost",
+    "127.0.0.1",
+  ];
+  app.all(
+    "/mcp",
+    mcpLimiter,
+    hostHeaderValidation(mcpHosts),
+    originValidation(mcpHosts),
+    asyncHandler(async (req, res) => {
+      const mcpServer = createQviSoftMcpServer();
+      const transport = new NodeStreamableHTTPServerTransport({
+        sessionIdGenerator: undefined,
+        enableJsonResponse: true,
+      });
+
+      try {
+        await mcpServer.connect(transport);
+        await transport.handleRequest(req, res, req.body);
+      } finally {
+        await mcpServer.close();
+      }
+    })
+  );
 
   app.use("/api", apiLimiter);
   app.get("/api/health", getHealth);

@@ -90,6 +90,121 @@ test("returns a JSON 404 for unknown API routes", async () => {
   assert.match(payload.message, /route not found/i);
 });
 
+test("serves the MCP Server Card as JSON instead of the React app", async () => {
+  const response = await fetch(`${apiUrl}/.well-known/mcp/server-card.json`);
+  const payload = (await response.json()) as {
+    $schema: string;
+    name: string;
+    version: string;
+    remotes: Array<{
+      type: string;
+      url: string;
+      supportedProtocolVersions: string[];
+    }>;
+  };
+
+  assert.equal(response.status, 200);
+  assert.match(
+    response.headers.get("content-type") || "",
+    /application\/mcp-server-card\+json/
+  );
+  assert.equal(
+    payload.$schema,
+    "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json"
+  );
+  assert.equal(payload.name, "in.qvisoftt/qvisoft-public");
+  assert.equal(payload.version, "1.0.0");
+  assert.deepEqual(payload.remotes[0], {
+    type: "streamable-http",
+    url: "https://qvisoftt.in/mcp",
+    supportedProtocolVersions: ["2025-11-25"],
+  });
+});
+
+test("exposes only read-only public catalog tools over MCP", async () => {
+  const response = await fetch(`${apiUrl}/mcp`, {
+    method: "POST",
+    headers: {
+      Accept: "application/json, text/event-stream",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/list",
+      params: {},
+    }),
+  });
+  const payload = (await response.json()) as {
+    result?: {
+      tools?: Array<{
+        name: string;
+        annotations?: { readOnlyHint?: boolean };
+      }>;
+    };
+  };
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(
+    payload.result?.tools?.map((tool) => tool.name),
+    ["list_services", "list_case_studies", "list_faqs"]
+  );
+  assert.ok(
+    payload.result?.tools?.every((tool) => tool.annotations?.readOnlyHint)
+  );
+});
+
+test("runs a public catalog MCP tool without exposing private API data", async () => {
+  const response = await fetch(`${apiUrl}/mcp`, {
+    method: "POST",
+    headers: {
+      Accept: "application/json, text/event-stream",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 2,
+      method: "tools/call",
+      params: {
+        name: "list_services",
+        arguments: { category: "Engineering & QA" },
+      },
+    }),
+  });
+  const payload = (await response.json()) as {
+    result?: { content?: Array<{ type: string; text: string }> };
+    error?: { message: string };
+  };
+
+  assert.equal(response.status, 200);
+  assert.equal(payload.error, undefined);
+  const content = payload.result?.content?.[0];
+  assert.ok(content);
+  assert.equal(content.type, "text");
+  const services = JSON.parse(content.text) as Array<{ category: string }>;
+  assert.ok(services.length > 0);
+  assert.ok(services.every((service) => service.category === "Engineering & QA"));
+});
+
+test("rejects cross-origin browser requests to the MCP endpoint", async () => {
+  const response = await fetch(`${apiUrl}/mcp`, {
+    method: "POST",
+    headers: {
+      Accept: "application/json, text/event-stream",
+      "Content-Type": "application/json",
+      Origin: "https://untrusted.example",
+    },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/list",
+      params: {},
+    }),
+  });
+
+  assert.equal(response.status, 403);
+});
+
 test("does not allow administrator creation without an authenticated session", async () => {
   const response = await fetch(`${apiUrl}/api/auth/admins`, {
     method: "POST",

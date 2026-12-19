@@ -85,6 +85,10 @@ Set the client build-time variable before building and the server runtime variab
 
 The admin portal is role-protected; public registrations create regular user accounts, not administrators. Only a signed-in administrator can create another administrator account. The contact form stores submissions in MongoDB for the admin inbox; it does not send email notifications.
 
+### MCP server
+
+The app also exposes a stateless, read-only MCP Streamable HTTP endpoint at `/mcp`. It provides tools to list the public service catalog, case studies, and FAQs. The MCP Server Card is served as JSON from `/.well-known/mcp/server-card.json` and points to `https://qvisoftt.in/mcp`. MCP clients discover individual tools through the standard `tools/list` operation after connecting.
+
 ## Environment and production notes
 
 - `VITE_API_URL` defaults to `/api`, so both the public pages and admin panel use the same origin and API.
