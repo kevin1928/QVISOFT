@@ -101,7 +101,14 @@ export default function ConsultationForm({
   };
 
   return (
-    <form id={formId} onSubmit={(e) => void handleSubmit(e)} className="space-y-4" noValidate>
+    <form
+      id={formId}
+      toolname="request_consultation"
+      tooldescription="Send a consultation request to QviSoft Technical Services. Collect the visitor's name and email, optional company, service interest, and project description. Submit only after the visitor explicitly asks to contact QviSoft and confirms the details."
+      onSubmit={(e) => void handleSubmit(e)}
+      className="space-y-4"
+      noValidate
+    >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label
