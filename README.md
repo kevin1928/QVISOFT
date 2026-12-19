@@ -50,6 +50,12 @@ Public content has frontend fallback data as well as database seed data. Keep co
 
 This project needs a **Hostinger Node.js Web App or VPS**; static/PHP-only hosting cannot run the Express API. The public website and its separate admin screen are served by the same app at `qvisoftt.in`. The public pages keep their existing design; the admin interface is accessed at `/admin/login` and the protected inbox at `/admin`.
 
+## Vercel deployment
+
+The root `vercel.json` configures one Vercel project with two services: `client` builds the Vite frontend from `client/`, and `server` runs the Express API from `server/`. Requests under `/api/`, `/mcp`, and `/.well-known/mcp/server-card.json` go to the server; all other paths go to the client. The `/api` prefix is preserved, matching the Express routes and the client's default `VITE_API_URL=/api`.
+
+No service bindings are needed: the browser calls the API through the public same-origin `/api` rewrite, and neither service makes a server-side request to the other. The server requires production `MONGODB_URI`, a private `JWT_SECRET` of at least 32 characters, and an explicit `CLIENT_URL` origin allowlist. For a same-domain deployment, set `CLIENT_URL` to the deployed site origin (and include any additional production hostname). `CROSS_SITE_COOKIES=false` is appropriate when frontend and API share the domain. `VITE_API_URL` may be left unset because it defaults to `/api`.
+
 ### Hostinger Node.js Web App settings
 
 - **Root folder:** repository root (`.`)
