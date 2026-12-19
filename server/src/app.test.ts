@@ -96,6 +96,7 @@ test("serves the MCP Server Card as JSON instead of the React app", async () => 
     $schema: string;
     name: string;
     version: string;
+    capabilities: { tools: Record<string, never> };
     remotes: Array<{
       type: string;
       url: string;
@@ -114,6 +115,7 @@ test("serves the MCP Server Card as JSON instead of the React app", async () => 
   );
   assert.equal(payload.name, "in.qvisoftt/qvisoft-public");
   assert.equal(payload.version, "1.0.0");
+  assert.deepEqual(payload.capabilities, { tools: {} });
   assert.deepEqual(payload.remotes[0], {
     type: "streamable-http",
     url: "https://qvisoftt.in/mcp",

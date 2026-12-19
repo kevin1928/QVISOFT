@@ -154,6 +154,7 @@ export const MCP_SERVER_CARD = {
   description:
     "Read-only access to QviSoft public services, case studies, and FAQs.",
   websiteUrl: "https://qvisoftt.in/",
+  capabilities: { tools: {} },
   remotes: [
     {
       type: "streamable-http",
