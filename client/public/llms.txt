@@ -1,0 +1,24 @@
+# QviSoft Technical Services
+
+> QviSoft Technical Services provides custom IT services and software for businesses, educational institutions, and government organisations.
+
+## Public pages
+
+- [Home](https://qvisoftt.in/): Company overview and featured services.
+- [Services](https://qvisoftt.in/services): Catalog of 12 IT, software, design, marketing, security, and digitization services.
+- [Process](https://qvisoftt.in/process): Project engagement and delivery process.
+- [About](https://qvisoftt.in/about): Company purpose, vision, mission, and commitments.
+- [Portfolio](https://qvisoftt.in/portfolio): Selected case studies and project outcomes.
+- [Contact](https://qvisoftt.in/contact): Consultation form, contact details, and frequently asked questions.
+
+## Contact
+
+- Phone: +91 63567 06638
+- Email: contact@qvisoft.com
+- Location: Valsad, Gujarat, India
+
+## Machine-readable resources
+
+- [Sitemap](https://qvisoftt.in/sitemap.xml)
+- [MCP Server Card](https://qvisoftt.in/.well-known/mcp/server-card.json)
+- [MCP endpoint](https://qvisoftt.in/mcp)

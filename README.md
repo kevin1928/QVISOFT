@@ -89,6 +89,8 @@ The admin portal is role-protected; public registrations create regular user acc
 
 The app also exposes a stateless, read-only MCP Streamable HTTP endpoint at `/mcp`. It provides tools to list the public service catalog, case studies, and FAQs. The MCP Server Card is served as JSON from `/.well-known/mcp/server-card.json`, advertises tool support, and points to `https://qvisoftt.in/mcp`. MCP clients discover individual tools through the standard `tools/list` operation after connecting.
 
+The public `llms.txt` is served from `client/public/llms.txt` as a static text file and summarizes the public pages and machine-readable resources.
+
 The homepage consultation form also exposes the existing submission action as the declarative WebMCP tool `request_consultation`. Agents should submit only when the visitor explicitly asks to contact QviSoft and confirms the details.
 
 ## Environment and production notes
