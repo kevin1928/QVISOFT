@@ -287,6 +287,10 @@ export function createApp(): express.Application {
   const clientDistDir = resolveClientDistDir();
   if (clientDistDir) {
     app.get("/", (req, res, next) => {
+      res.set(
+        "Link",
+        '</llms.txt>; rel="alternate"; type="text/plain", </index.md>; rel="alternate"; type="text/markdown"'
+      );
       res.vary("Accept");
       const explicitlyAcceptsMarkdown = (req.get("accept") || "")
         .split(",")

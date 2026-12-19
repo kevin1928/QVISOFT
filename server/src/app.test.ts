@@ -122,6 +122,14 @@ test("serves Markdown for explicit requests and HTML otherwise", async () => {
     /text\/markdown/
   );
   assert.match(markdownResponse.headers.get("vary") || "", /Accept/i);
+  assert.match(
+    markdownResponse.headers.get("link") || "",
+    /<\/llms\.txt>; rel="alternate"; type="text\/plain"/
+  );
+  assert.match(
+    markdownResponse.headers.get("link") || "",
+    /<\/index\.md>; rel="alternate"; type="text\/markdown"/
+  );
   assert.match(markdown, /^# QviSoft Technical Services/m);
 
   const htmlResponse = await fetch(`${apiUrl}/`, {
@@ -133,6 +141,10 @@ test("serves Markdown for explicit requests and HTML otherwise", async () => {
     /text\/html/
   );
   assert.match(htmlResponse.headers.get("vary") || "", /Accept/i);
+  assert.match(
+    htmlResponse.headers.get("link") || "",
+    /<\/llms\.txt>; rel="alternate"; type="text\/plain"/
+  );
 });
 
 test("serves the MCP Server Card as JSON instead of the React app", async () => {
