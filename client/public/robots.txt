@@ -1,2 +1,4 @@
 User-agent: *
 Content-Signal: search=yes, ai-train=no
+
+Sitemap: https://qvisoftt.in/sitemap.xml
