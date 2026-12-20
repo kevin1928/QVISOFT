@@ -1,0 +1,10 @@
+[33md1ca8dc[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m, [m[1;32mbackup-before-reset[m[33m)[m Revert "vercel.json: add configuration for client and server services"
+[33mf4e5db3[m pull out MCP server card and Vercel deployment instructions
+[33md403bb1[m homepage serves index.md for markdown requests
+[33mddd7631[m severs
+[33m7aa41b3[m mcp server-card.json: add QviSoft public info
+[33mecaf8a6[m vercel.json: add configuration for client and server services
+[33mf89c6f7[m email address updated in contact information
+[33m75b9b70[m homepage: serve Markdown when requested
+[33m5d9909e[m faqpage structured data for SEO
+[33me48e200[m legal: add preliminary Terms of Service page and link in footer
