@@ -97,7 +97,7 @@ The app also exposes a stateless, read-only MCP Streamable HTTP endpoint at `/mc
 
 The public `llms.txt` is served from `client/public/llms.txt` as a static text file and summarizes the public pages and machine-readable resources.
 
-The homepage also returns `client/public/index.md` as `text/markdown` when the request explicitly accepts `text/markdown`; other homepage requests continue to receive HTML.
+The homepage returns `client/public/index.md` as `text/markdown` when the request accepts `text/markdown`; on Vercel, a conditional rewrite serves this static representation before the normal client route. Other homepage requests continue to receive HTML.
 
 The homepage consultation form also exposes the existing submission action as the declarative WebMCP tool `request_consultation`. Agents should submit only when the visitor explicitly asks to contact QviSoft and confirms the details.
 
