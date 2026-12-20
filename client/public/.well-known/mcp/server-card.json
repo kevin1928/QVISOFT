@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
+  "name": "in.qvisoftt/qvisoft-public",
+  "version": "1.0.0",
+  "title": "QviSoft Public Information",
+  "description": "Read-only access to QviSoft's public services, case studies, and FAQs.",
+  "websiteUrl": "https://qvisoftt.in/",
+  "capabilities": {
+    "tools": {}
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://qvisoftt.in/mcp",
+      "supportedProtocolVersions": ["2025-11-25"]
+    }
+  ]
+}

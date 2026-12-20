@@ -27,7 +27,7 @@
     {
       "source": "/.well-known/mcp/server-card.json",
       "destination": {
-        "service": "server"
+        "service": "client"
       }
     },
     {
