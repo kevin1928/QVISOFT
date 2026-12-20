@@ -102,3 +102,4 @@ The homepage consultation form also exposes the existing submission action as th
 - The in-memory store and demo accounts are for development only. Production API requests require MongoDB; database outages return `503` instead of claiming volatile data was saved.
 - The seed command includes development fixtures. In production, set `INITIAL_ADMIN_EMAIL` and a unique `INITIAL_ADMIN_PASSWORD` of 12–72 characters before running `npm run seed`; it will not create the default demo accounts or sample consultation requests and will not replace existing catalog data.
 - Consultation submissions are saved to MongoDB and shown in the admin portal. Automated email notifications are not configured in this repository.
+
