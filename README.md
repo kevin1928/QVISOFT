@@ -50,12 +50,6 @@ Public content has frontend fallback data as well as database seed data. Keep co
 
 This project needs a **Hostinger Node.js Web App or VPS**; static/PHP-only hosting cannot run the Express API. The public website and its separate admin screen are served by the same app at `qvisoftt.in`. The public pages keep their existing design; the admin interface is accessed at `/admin/login` and the protected inbox at `/admin`.
 
-## Vercel deployment
-
-The root `vercel.json` configures one Vercel project with two services: `client` builds the Vite frontend from `client/`, and `server` runs the Express API from `server/`. Requests under `/api/` and `/mcp` go to the server; `/.well-known/mcp/server-card.json` and all other paths go to the client. The Server Card is published as a static client asset so it remains available independently of API function health. Vercel also emits a homepage `Link` header advertising `llms.txt` and the Markdown alternate. The `/api` prefix is preserved, matching the Express routes and the client's default `VITE_API_URL=/api`.
-
-No service bindings are needed: the browser calls the API through the public same-origin `/api` rewrite, and neither service makes a server-side request to the other. The server requires production `MONGODB_URI`, a private `JWT_SECRET` of at least 32 characters, and an explicit `CLIENT_URL` origin allowlist. For a same-domain deployment, set `CLIENT_URL` to the deployed site origin (and include any additional production hostname). `CROSS_SITE_COOKIES=false` is appropriate when frontend and API share the domain. `VITE_API_URL` may be left unset because it defaults to `/api`.
-
 ### Hostinger Node.js Web App settings
 
 - **Root folder:** repository root (`.`)
@@ -97,7 +91,7 @@ The app also exposes a stateless, read-only MCP Streamable HTTP endpoint at `/mc
 
 The public `llms.txt` is served from `client/public/llms.txt` as a static text file and summarizes the public pages and machine-readable resources.
 
-The homepage returns `client/public/index.md` as `text/markdown` when the request accepts `text/markdown`; on Vercel, a conditional rewrite serves this static representation before the normal client route. Other homepage requests continue to receive HTML.
+The homepage also returns `client/public/index.md` as `text/markdown` when the request explicitly accepts `text/markdown`; other homepage requests continue to receive HTML.
 
 The homepage consultation form also exposes the existing submission action as the declarative WebMCP tool `request_consultation`. Agents should submit only when the visitor explicitly asks to contact QviSoft and confirms the details.
 
