@@ -9,6 +9,7 @@ import type {
   SessionResponse,
 } from "../../../shared/types";
 import { isDatabaseConnected } from "../config/db";
+import { env } from "../config/env";
 import { inMemoryStore } from "../data/inMemoryStore";
 import { User } from "../models/User";
 import { AppError, asyncHandler } from "../middleware/errorHandler";
@@ -85,6 +86,13 @@ export const register = asyncHandler(
         },
       });
       return;
+    }
+
+    if (env.hasExplicitMongodbUri) {
+      throw new AppError(
+        "Database connection is currently unavailable, so your account could not be created. Please try again shortly.",
+        503
+      );
     }
 
     const existingMem = inMemoryStore.findUserByEmail(email);

@@ -1,10 +1,23 @@
+import fs from "fs";
 import path from "path";
 import dotenv from "dotenv";
 
-dotenv.config({ path: path.resolve(process.cwd(), ".env") });
+const envCandidates = [
+  path.resolve(process.cwd(), ".env"),
+  path.resolve(process.cwd(), "server/.env"),
+  path.resolve(__dirname, "../../.env"),
+  path.resolve(__dirname, "../../../../.env"),
+];
+
+for (const candidate of envCandidates) {
+  if (fs.existsSync(candidate)) {
+    dotenv.config({ path: candidate });
+  }
+}
 
 const nodeEnv = process.env.NODE_ENV || "development";
 const isProd = nodeEnv === "production";
+const hasExplicitMongodbUri = Boolean(process.env.MONGODB_URI?.trim());
 
 function requireEnv(name: string, devFallback: string): string {
   const value = process.env[name]?.trim();
@@ -30,6 +43,7 @@ export const env = {
   port: Number(process.env.PORT) || 3000,
   nodeEnv,
   isProd,
+  hasExplicitMongodbUri,
   mongodbUri: requireEnv("MONGODB_URI", "mongodb://127.0.0.1:27017/qvisoft"),
   jwtSecret,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || "7d",

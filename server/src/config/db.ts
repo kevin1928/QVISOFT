@@ -4,8 +4,18 @@ import { env } from "./env";
 mongoose.set("bufferCommands", false);
 mongoose.set("strictQuery", true);
 
+export function resolveMongoDbName(uri: string): string {
+  const match = /^mongodb(?:\+srv)?:\/\/[^/?]+\/([^/?]+)/i.exec(uri.trim());
+  if (match?.[1]) {
+    return decodeURIComponent(match[1]);
+  }
+  return "qvisoft";
+}
+
 mongoose.connection.on("connected", () => {
-  console.log("[DB] MongoDB connection established.");
+  console.log(
+    `[DB] MongoDB connection established (database: ${mongoose.connection.name || "default"}).`
+  );
 });
 mongoose.connection.on("reconnected", () => {
   console.log("[DB] MongoDB connection restored.");
@@ -33,9 +43,11 @@ export async function connectDatabase(): Promise<boolean> {
   }
 
   try {
+    const dbName = resolveMongoDbName(env.mongodbUri);
     await mongoose.connect(env.mongodbUri, {
-      serverSelectionTimeoutMS: 3000,
-      connectTimeoutMS: 3000,
+      dbName,
+      serverSelectionTimeoutMS: 10000,
+      connectTimeoutMS: 10000,
     });
     return true;
   } catch (err) {
@@ -43,7 +55,7 @@ export async function connectDatabase(): Promise<boolean> {
       throw err;
     }
     console.warn(
-      "[DB] MongoDB not connected — running with development in-memory store.",
+      "[DB] MongoDB not connected — check Atlas Network Access (IP allowlist) and MONGODB_URI. Persistent writes will fail with 503 until MongoDB connects.",
       err instanceof Error ? err.message : err
     );
     return false;

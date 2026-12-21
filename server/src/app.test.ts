@@ -4,6 +4,8 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import express from "express";
 import { createApp } from "./app";
+import { resolveMongoDbName } from "./config/db";
+import { env } from "./config/env";
 import { errorHandler } from "./middleware/errorHandler";
 import { requireDatabaseForProduction } from "./middleware/requireDatabase";
 
@@ -407,5 +409,54 @@ test("allows development API requests to use the in-memory fallback", async () =
     await new Promise<void>((resolve, reject) => {
       guardedServer.close((error) => (error ? reject(error) : resolve()));
     });
+  }
+});
+
+test("defaults MongoDB database name to qvisoft when URI omits a database path", () => {
+  assert.equal(
+    resolveMongoDbName(
+      "mongodb+srv://user:pass@cluster0.example.mongodb.net/?compressors=zlib"
+    ),
+    "qvisoft"
+  );
+  assert.equal(
+    resolveMongoDbName("mongodb+srv://user:pass@cluster0.example.mongodb.net"),
+    "qvisoft"
+  );
+  assert.equal(
+    resolveMongoDbName(
+      "mongodb+srv://user:pass@cluster0.example.mongodb.net/custom_db?retryWrites=true"
+    ),
+    "custom_db"
+  );
+});
+
+test("refuses to report a consultation as saved when MONGODB_URI is configured but disconnected", async () => {
+  const response = await fetch(`${apiUrl}/api/consultations`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Requested-With": "QviSoft-Client",
+    },
+    body: JSON.stringify({
+      name: "Test Visitor",
+      email: "visitor@example.com",
+      company: "Example Co",
+      service: "Website Development",
+      message: "Checking that consultations never silently drop when MongoDB is offline.",
+    }),
+  });
+  const payload = (await response.json()) as {
+    success: boolean;
+    message: string;
+  };
+
+  if (env.hasExplicitMongodbUri) {
+    assert.equal(response.status, 503);
+    assert.equal(payload.success, false);
+    assert.match(payload.message, /database connection is currently unavailable/i);
+  } else {
+    assert.equal(response.status, 201);
+    assert.equal(payload.success, true);
   }
 });

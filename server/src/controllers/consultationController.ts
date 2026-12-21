@@ -8,6 +8,7 @@ import type {
   UpdateConsultationPayload,
 } from "../../../shared/types";
 import { isDatabaseConnected } from "../config/db";
+import { env } from "../config/env";
 import { inMemoryStore } from "../data/inMemoryStore";
 import { ConsultationModel, type IConsultation } from "../models/Consultation";
 import { AppError, asyncHandler } from "../middleware/errorHandler";
@@ -84,6 +85,12 @@ export const createConsultation = asyncHandler(
     }
 
     if (!isDatabaseConnected()) {
+      if (env.hasExplicitMongodbUri) {
+        throw new AppError(
+          "Database connection is currently unavailable, so your consultation request could not be saved. Please verify the MongoDB connection and try again.",
+          503
+        );
+      }
       const created = inMemoryStore.createConsultation({
         name,
         email,
@@ -135,6 +142,12 @@ export const getConsultations = asyncHandler(
     const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 25));
 
     if (!isDatabaseConnected()) {
+      if (env.hasExplicitMongodbUri) {
+        throw new AppError(
+          "Database connection is currently unavailable. Please verify the MongoDB connection and try again.",
+          503
+        );
+      }
       const data = inMemoryStore.getConsultations({
         userId: String(req.user._id),
         isAdmin: req.user.role === "admin",
@@ -196,6 +209,12 @@ export const getConsultationById = asyncHandler(
     res: Response<ApiSuccessResponse<ConsultationRecord>>
   ): Promise<void> => {
     if (!isDatabaseConnected()) {
+      if (env.hasExplicitMongodbUri) {
+        throw new AppError(
+          "Database connection is currently unavailable. Please verify the MongoDB connection and try again.",
+          503
+        );
+      }
       const doc = inMemoryStore.getConsultationById(req.params.id);
       if (!doc) {
         throw new AppError("Consultation request not found.", 404);
@@ -233,6 +252,12 @@ export const updateConsultation = asyncHandler(
     res: Response<ApiSuccessResponse<ConsultationRecord>>
   ): Promise<void> => {
     if (!isDatabaseConnected()) {
+      if (env.hasExplicitMongodbUri) {
+        throw new AppError(
+          "Database connection is currently unavailable. Changes could not be saved.",
+          503
+        );
+      }
       const existing = inMemoryStore.getConsultationById(req.params.id);
       if (!existing) {
         throw new AppError("Consultation request not found.", 404);
@@ -326,6 +351,12 @@ export const deleteConsultation = asyncHandler(
     res: Response<ApiSuccessResponse<{ deletedId: string }>>
   ): Promise<void> => {
     if (!isDatabaseConnected()) {
+      if (env.hasExplicitMongodbUri) {
+        throw new AppError(
+          "Database connection is currently unavailable. Entry could not be deleted.",
+          503
+        );
+      }
       const existing = inMemoryStore.getConsultationById(req.params.id);
       if (!existing) {
         throw new AppError("Consultation request not found.", 404);
