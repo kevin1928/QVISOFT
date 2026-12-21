@@ -30,7 +30,7 @@ function requireEnv(name: string, devFallback: string): string {
 
 const jwtSecret = requireEnv(
   "JWT_SECRET",
-  "qvisoft-dev-only-secret-do-not-use-in-production"
+  "37d518a89fd6c45a168fb33d91770f3d9c3553b06477eef332206255c59dc3841ed422a6c7c0a7f15522263f3c683576"
 );
 
 if (isProd && jwtSecret.length < 32) {
