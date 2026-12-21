@@ -3,6 +3,7 @@
   "version": "2.0.0",
   "private": true,
   "description": "QviSoft Technical Services MERN Stack Application (TypeScript)",
+  "main": "server/dist/server/src/index.js",
   "engines": {
     "node": ">=20.0.0"
   },
